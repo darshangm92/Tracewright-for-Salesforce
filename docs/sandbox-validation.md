@@ -302,6 +302,35 @@ paste a key into a test file, screenshot or report.
 - [ ] **L7** Encryption: encrypt one provider's key with a passphrase, restart Chrome: the pill reads "<Provider> key:
       locked"; generation with that provider asks to unlock; other providers' keys still work.
 
+### M. Names of required fields (AUTO-08; A22)
+
+About five minutes, read only: nothing is typed or saved. It decides which name generated Playwright scripts need, so
+please note exactly what the browser shows, also when there is no asterisk.
+
+**Result 2026-12-17** (Developer Edition org with CPQ, standard navigation, English; markup read by a browser agent, nothing
+saved): the marker of Opportunity Name and Close Date has `aria-hidden="true"`; the marker of Stage has not, but the
+button has `aria-label="Stage"`; Account Name and Amount have no marker. By the rules for accessible names that gives names
+**without** an asterisk. The markup part of M1 is done for this org. The names Chrome itself computes there were not
+read, so M1 stays open for them, and so do M2 to M4.
+
+- [ ] **M1** Names the browser computes. On an Opportunity list, click **New**. For each field below, right-click the
+      input > **Inspect**, then run `getAccessibleName($0)` and `getAccessibleRole($0)` in the DevTools **Console** and copy
+      both, character for character (the **Accessibility** tab shows the same). On another org also copy the field's
+      `<label>` markup (right-click the label in the Elements panel > Copy > Copy outerHTML).
+
+      | Field | Why | Name | Role |
+      |---|---|---|---|
+      | Opportunity Name | required text field | | |
+      | Close Date | required, date picker | | |
+      | Stage | required combobox (a button) | | |
+      | Account Name | optional lookup, for comparison | | |
+      | Amount | optional number, for comparison | | |
+
+- [ ] **M2** The same for a list view cell (a plain text column such as Stage): Name and Role, `cell` or `gridcell`.
+- [ ] **M3** With CPQ: the same for one required field on the Edit Quote page, and for a Quantity cell in the line editor.
+- [ ] **M4** Verify locators on that page agrees: a role locator with the name from M1 gives one visible match; with the
+      label text alone it gives a match only when M1 showed that text as the name.
+
 ## After the pass
 
 1. Record each result in its phase report.

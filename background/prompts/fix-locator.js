@@ -1,6 +1,7 @@
 // AUTO-08 "Fix with AI" prompt: one broken locator, its intent, the code lines that use it and a fresh snapshot of the
 // page area. Owner decision 7 (docs/locator-strategy.md) rules apply. Pure builder, snapshot-tested.
 import { FRAMEWORKS } from '../../shared/constants.js';
+import { persona } from './persona.js';
 
 /**
  * AUTO-08 Build the fix messages.
@@ -13,7 +14,7 @@ export function buildFixPrompt(input) {
   const loc = input.locator;
   const system = [
     '# Persona',
-    `You are a senior SDET fixing one broken locator in a generated ${fw ? fw.label : input.framework} ${input.language} test for Salesforce.`,
+    persona('fix-locator', { framework: fw ? fw.label : input.framework, language: input.language }), // PRM-01
     '',
     '# Rules (owner decision 7)',
     '- Find the element the locator is meant for (its intent) in the page area snapshot. Use only elements in the snapshot; never invent attributes, names or ids.',

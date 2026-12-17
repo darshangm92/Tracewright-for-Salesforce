@@ -1,0 +1,9 @@
+{
+  "description": "Save with an empty required field: dialog, spinner, field error and page error; then a successful save. Story with two criteria.",
+  "framework": "playwright",
+  "language": "C#",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": [{ "id": "new-record-id", "pattern": "006Hn00000XyZ12IAB", "why": "The id of a record the test creates changes on every run; wait for the record page path instead." }]
+}

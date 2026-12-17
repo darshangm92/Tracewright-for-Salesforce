@@ -125,7 +125,10 @@ export const AUTOMATION_FILE_SCHEMA = {
   },
 };
 
-/** Appendix A.2, one structured locator (used by the AUTO-08 verifier in Phase 4). */
+/**
+ * Appendix A.2, one structured locator (used by the AUTO-08 verifier in Phase 4). GRD-01: `steps` are the recorded
+ * step numbers (as numbered in the prompt) the locator comes from; empty or absent means "not cited".
+ */
 export const AUTOMATION_LOCATOR_SCHEMA = {
   type: 'object',
   required: ['strategy', 'value'],
@@ -138,6 +141,7 @@ export const AUTOMATION_LOCATOR_SCHEMA = {
     framePath: { type: 'array', items: { type: 'object', properties: { selector: str } } },
     shadowPath: { type: 'array', items: { type: 'object', properties: { host: str } } },
     usedIn: strArr,
+    steps: { type: 'array', items: { type: 'integer', minimum: 1 } },
   },
 };
 
@@ -157,6 +161,12 @@ export const AUTOMATION_SCHEMA = {
   },
 };
 
+/**
+ * Decision 91 The same response with its locator entries left open: each entry is checked by itself against
+ * AUTOMATION_LOCATOR_SCHEMA, so one malformed entry cannot refuse the files and the other locators. AUTOMATION_SCHEMA
+ * still says whether the answer was valid as the model gave it.
+ */
+export const AUTOMATION_RESPONSE_SCHEMA = { ...AUTOMATION_SCHEMA, properties: { ...AUTOMATION_SCHEMA.properties, locators: { type: 'array' } } };
 
 /** Appendix A.3 GEN-09 review, the whole response (scores are clamped in code, so numbers are accepted here). */
 export const REVIEW_SCHEMA = {

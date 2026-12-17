@@ -110,7 +110,19 @@ export function judge(result, expected, tabUrl, cfg) {
     detail = 'The recording does not show which page this element is on, so the page could not be checked.';
     return { status, ok, confirmed, text: `Unresolved, page not checked: ${result.text}`, detail, checks, total: result.total, visible: result.visible };
   }
-  return { status, ok, confirmed, text: result.status === status ? `${STATUS_TEXT[status] || status}: ${result.text}` : STATUS_TEXT[status], detail, checks, total: result.total, visible: result.visible };
+  const seenAs = status === 'none' && result.seenAs && result.seenAs.length ? { seenAs: result.seenAs } : {};
+  return { status, ok, confirmed, text: result.status === status ? `${STATUS_TEXT[status] || status}: ${result.text}` : STATUS_TEXT[status], detail, checks, total: result.total, visible: result.visible, ...seenAs };
+}
+
+/**
+ * Owner decision 112 Why a locator with the right label finds nothing: the name a script compares is another one. Shown in
+ * the panel only. It is not part of `detail`, because that text goes into the Fix with AI request (decision 114).
+ * @param {{seenAs?:string[]}} res
+ */
+export function seenAsText(res) {
+  const names = (res && res.seenAs) || [];
+  if (!names.length) return '';
+  return `The page shows this label, but a script looks for the exact name, and here that is ${names.map((n) => `"${n}"`).join(' or ')}.`;
 }
 
 /**

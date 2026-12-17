@@ -193,6 +193,8 @@ export async function runGenerate(params, ctx) {
     excludedEvents: req.excludedEvents,
     maskedValues: req.maskedValues,
     maskMap,
+    // Decision 100: local only, so later requests about these cases name no created record by its ID.
+    createdRecords: req.createdRecords,
     promptMode: settings.generation.promptMode,
     systemReplaced: req.systemReplaced,
     rtm: { criteria: sentCriteria },

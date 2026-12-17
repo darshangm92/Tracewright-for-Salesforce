@@ -297,3 +297,27 @@ test('GEN-09 decisions 30 and 55 an unavailable review model stops and asks; the
   await expect(review.getByRole('button', { name: 'Review suite' })).toBeEnabled();
   expect(consoleErrors).toEqual([]);
 });
+
+test('GRD-03 a case card names what neither the recording nor the metadata shows, and the review gets it as an input', async ({ context, sw, extensionId, consoleErrors, servers }) => {
+  const panel = await setup(context, sw, extensionId, consoleErrors, { generation: { previewSeen: true } });
+  await setMaxCases(panel, 5);
+  await panel.getByRole('button', { name: 'Generate test cases' }).click();
+  await waitForStorage(sw, 'results', (r) => r && r.testCases && r.testCases.length === 5, 20_000);
+  await panel.getByRole('tab', { name: /Results/ }).click();
+  const card = (id) => panel.getByRole('listitem', { name: new RegExp(`^${id} `) });
+  // The recording has Save and Contact Email; the mock also writes these, and a toast that was not recorded.
+  await expect(card('TC-001').locator('.case-hint')).toHaveText('3 names not seen in the recording or metadata: "New Opportunity", "Opportunity Name", "Opportunity "Mock Opp" was created."');
+  await expect(card('TC-002').locator('.case-hint')).toHaveText('2 names not seen in the recording or metadata: "New Opportunity", "Complete this field."');
+  // The automatic reviewer gets the same names, as hints.
+  await panel.locator('#review-section').getByRole('button', { name: 'Review suite' }).click();
+  await waitForStorage(sw, 'results', (r) => r && r.review, 20_000);
+  const sent = servers.groq.requests.at(-1).messages[1].content;
+  expect(sent).toContain('## Names not seen in the recording or metadata\nFound by comparing texts. They are hints, not errors: judge each one under grounding.\n- TC-001: "New Opportunity", "Opportunity Name"');
+  // Another recording is open: nothing to compare with, so no hint is shown.
+  await sw.evaluate(async () => {
+    const { recording } = await chrome.storage.local.get('recording');
+    await chrome.storage.local.set({ recording: { ...recording, id: 'rec-other' } });
+  });
+  await expect(panel.locator('.case-hint')).toHaveCount(0);
+  expect(consoleErrors).toEqual([]);
+});

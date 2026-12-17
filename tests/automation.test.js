@@ -264,7 +264,8 @@ test('AUTO-07 AUTO-10 processAutomation: files named natively, invalid files dro
   assert.deepEqual(run.missingCases, ['TC-002']);
   const w = run.warnings.join('\n');
   assert.match(w, /Dropped file #2/);
-  assert.match(w, /1 structured locator\(s\) did not match/);
+  // Decision 81 (2): the warning names each malformed locator and its schema errors.
+  assert.match(w, /1 of \d+ structured locator\(s\) did not match the format and were dropped .*: #\d+/);
   assert.match(w, /deviations, but no reference script/);
   assert.match(w, /1 gap\(s\) had no TODO comment in the code\. They were added at the top of opportunity\.spec\.ts/);
   assert.match(w, /No test was found for TC-002/);

@@ -1,0 +1,537 @@
+{
+  "format": "tracewright-recording",
+  "version": 1,
+  "exportedAt": "2026-12-15T00:00:00.000Z",
+  "valuesMasked": false,
+  "recording": {
+    "id": "6c04c380-88e1-4f1d-a209-e9d9b41abe17",
+    "name": "Quantity change and calculate in the CPQ line editor",
+    "tags": [
+      "eval"
+    ],
+    "org": {
+      "host": "localhost",
+      "orgType": "Not Salesforce",
+      "overridden": false
+    },
+    "lang": "en-US",
+    "startedAt": 1797279117805,
+    "stoppedAt": 1797279118806,
+    "events": [
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "",
+        "id": "3ddc2aa9-75e4-47d4-bbf7-530fc9854ed0",
+        "target": null,
+        "ts": 1797279117805,
+        "type": "navigate",
+        "url": "http://localhost:4310/apex/sb?id=a0x000000000001AAA"
+      },
+      {
+        "column": "QUANTITY",
+        "columnField": "SBQQ__Quantity__c",
+        "frame": {
+          "frameId": 4,
+          "isTop": false,
+          "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+        },
+        "framePath": [
+          {
+            "candidates": [
+              {
+                "css": "iframe[name=\"sb-frame\"]",
+                "matchCount": 1,
+                "score": 85,
+                "strategy": "name",
+                "totalCount": 1,
+                "value": "sb-frame"
+              },
+              {
+                "css": "[title=\"Quote Line Editor\"]",
+                "exact": true,
+                "matchCount": 1,
+                "score": 65,
+                "strategy": "title",
+                "totalCount": 1,
+                "value": "Quote Line Editor"
+              },
+              {
+                "css": "#app > iframe",
+                "fragile": true,
+                "matchCount": 1,
+                "score": 20,
+                "strategy": "css",
+                "totalCount": 1,
+                "value": "#app > iframe"
+              }
+            ],
+            "name": "sb-frame",
+            "selector": "iframe[name=\"sb-frame\"]",
+            "shadowPath": [],
+            "src": "/apex/sb",
+            "title": "Quote Line Editor"
+          }
+        ],
+        "gridName": "",
+        "id": "2c1e7d78-3f20-4b35-98a2-57d7ff91189d",
+        "lang": "en",
+        "masked": false,
+        "newValue": "7",
+        "oldValue": "5",
+        "rowKey": "WID-200",
+        "rowKeyColumn": "PRODUCT CODE",
+        "rowKeyFrom": "column",
+        "rowLabel": "Widget Premium",
+        "target": {
+          "accessibleName": "Quantity",
+          "ariaLabel": "Quantity",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Quantity",
+              "role": "spinbutton",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "spinbutton"
+            },
+            {
+              "ancestor": true,
+              "attr": "field",
+              "css": "[field=\"SBQQ__Quantity__c\"]",
+              "inner": "spinbutton",
+              "matchCount": 1,
+              "score": 83,
+              "strategy": "attr",
+              "totalCount": 1,
+              "value": "SBQQ__Quantity__c"
+            },
+            {
+              "css": "div > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "div > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "sb-fixture-app"
+          ],
+          "id": "",
+          "inputType": "number",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "spinbutton",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": false,
+              "host": "html > body > sb-fixture-app",
+              "matchCount": 1,
+              "tag": "sb-fixture-app",
+              "totalCount": 1
+            },
+            {
+              "closed": false,
+              "host": "sf-standard-table",
+              "matchCount": 1,
+              "tag": "sf-standard-table",
+              "totalCount": 1
+            },
+            {
+              "closed": false,
+              "host": "sf-le-table-row",
+              "matchCount": 3,
+              "tag": "sf-le-table-row",
+              "totalCount": 3
+            }
+          ],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797279117963,
+        "type": "gridEdit",
+        "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+      },
+      {
+        "cpqAction": "Calculate",
+        "frame": {
+          "frameId": 4,
+          "isTop": false,
+          "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+        },
+        "framePath": [
+          {
+            "candidates": [
+              {
+                "css": "iframe[name=\"sb-frame\"]",
+                "matchCount": 1,
+                "score": 85,
+                "strategy": "name",
+                "totalCount": 1,
+                "value": "sb-frame"
+              },
+              {
+                "css": "[title=\"Quote Line Editor\"]",
+                "exact": true,
+                "matchCount": 1,
+                "score": 65,
+                "strategy": "title",
+                "totalCount": 1,
+                "value": "Quote Line Editor"
+              },
+              {
+                "css": "#app > iframe",
+                "fragile": true,
+                "matchCount": 1,
+                "score": 20,
+                "strategy": "css",
+                "totalCount": 1,
+                "value": "#app > iframe"
+              }
+            ],
+            "name": "sb-frame",
+            "selector": "iframe[name=\"sb-frame\"]",
+            "shadowPath": [],
+            "src": "/apex/sb",
+            "title": "Quote Line Editor"
+          }
+        ],
+        "id": "3e53fb6e-e426-48df-9785-643ec094f886",
+        "lang": "en",
+        "target": {
+          "accessibleName": "Calculate",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Calculate",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "button"
+            },
+            {
+              "css": "#mainButton",
+              "matchCount": 1,
+              "score": 86,
+              "strategy": "id",
+              "totalCount": 1,
+              "value": "mainButton"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "paper-button",
+              "totalCount": 1,
+              "value": "Calculate"
+            },
+            {
+              "css": "#mainButton",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#mainButton"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "sb-custom-action",
+            "sb-fixture-app"
+          ],
+          "id": "mainButton",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": false,
+              "host": "html > body > sb-fixture-app",
+              "matchCount": 1,
+              "tag": "sb-fixture-app",
+              "totalCount": 1
+            },
+            {
+              "closed": false,
+              "host": "div > sb-custom-action:nth-of-type(6)",
+              "matchCount": 1,
+              "tag": "sb-custom-action",
+              "totalCount": 1
+            }
+          ],
+          "tag": "paper-button",
+          "testAttributes": {},
+          "text": "Calculate",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797279118225,
+        "type": "click",
+        "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+      },
+      {
+        "auto": true,
+        "durationMs": 410,
+        "frame": {
+          "frameId": 4,
+          "isTop": false,
+          "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+        },
+        "framePath": [
+          {
+            "candidates": [
+              {
+                "css": "iframe[name=\"sb-frame\"]",
+                "matchCount": 1,
+                "score": 85,
+                "strategy": "name",
+                "totalCount": 1,
+                "value": "sb-frame"
+              },
+              {
+                "css": "[title=\"Quote Line Editor\"]",
+                "exact": true,
+                "matchCount": 1,
+                "score": 65,
+                "strategy": "title",
+                "totalCount": 1,
+                "value": "Quote Line Editor"
+              },
+              {
+                "css": "#app > iframe",
+                "fragile": true,
+                "matchCount": 1,
+                "score": 20,
+                "strategy": "css",
+                "totalCount": 1,
+                "value": "#app > iframe"
+              }
+            ],
+            "name": "sb-frame",
+            "selector": "iframe[name=\"sb-frame\"]",
+            "shadowPath": [],
+            "src": "/apex/sb",
+            "title": "Quote Line Editor"
+          }
+        ],
+        "id": "b9fb3aaf-8803-4be9-8077-de07e8063285",
+        "kind": "spinner",
+        "lang": "en",
+        "selector": ".slds-spinner_container",
+        "target": null,
+        "ts": 1797279118228,
+        "type": "observe",
+        "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+      },
+      {
+        "cpqAction": "Quick Save",
+        "frame": {
+          "frameId": 4,
+          "isTop": false,
+          "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+        },
+        "framePath": [
+          {
+            "candidates": [
+              {
+                "css": "iframe[name=\"sb-frame\"]",
+                "matchCount": 1,
+                "score": 85,
+                "strategy": "name",
+                "totalCount": 1,
+                "value": "sb-frame"
+              },
+              {
+                "css": "[title=\"Quote Line Editor\"]",
+                "exact": true,
+                "matchCount": 1,
+                "score": 65,
+                "strategy": "title",
+                "totalCount": 1,
+                "value": "Quote Line Editor"
+              },
+              {
+                "css": "#app > iframe",
+                "fragile": true,
+                "matchCount": 1,
+                "score": 20,
+                "strategy": "css",
+                "totalCount": 1,
+                "value": "#app > iframe"
+              }
+            ],
+            "name": "sb-frame",
+            "selector": "iframe[name=\"sb-frame\"]",
+            "shadowPath": [],
+            "src": "/apex/sb",
+            "title": "Quote Line Editor"
+          }
+        ],
+        "id": "f02177df-8396-4807-9650-fd8def9f290f",
+        "lang": "en",
+        "target": {
+          "accessibleName": "Quick Save",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Quick Save",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "button"
+            },
+            {
+              "css": "#mainButton",
+              "matchCount": 1,
+              "score": 86,
+              "strategy": "id",
+              "totalCount": 1,
+              "value": "mainButton"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "paper-button",
+              "totalCount": 1,
+              "value": "Quick Save"
+            },
+            {
+              "css": "#mainButton",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#mainButton"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "sb-custom-action",
+            "sb-fixture-app"
+          ],
+          "id": "mainButton",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": false,
+              "host": "html > body > sb-fixture-app",
+              "matchCount": 1,
+              "tag": "sb-fixture-app",
+              "totalCount": 1
+            },
+            {
+              "closed": false,
+              "host": "div > sb-custom-action:nth-of-type(5)",
+              "matchCount": 1,
+              "tag": "sb-custom-action",
+              "totalCount": 1
+            }
+          ],
+          "tag": "paper-button",
+          "testAttributes": {},
+          "text": "Quick Save",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797279118688,
+        "type": "click",
+        "url": "http://127.0.0.1:4311/apex/sb?frame=1"
+      }
+    ],
+    "snapshots": [
+      {
+        "buttons": [],
+        "context": {
+          "activeTab": "",
+          "appName": "Sales",
+          "isCpqLineEditor": true,
+          "keyPrefix": "",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "",
+          "orgType": "Not Salesforce",
+          "pageType": "cpq-line-editor",
+          "pathCurrent": "",
+          "pathStages": [],
+          "quickActions": [],
+          "recordId": "",
+          "recordName": "Edit Quote Q-00042",
+          "relatedList": "",
+          "relatedLists": [],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": "sb"
+        },
+        "durationMs": 1,
+        "fields": [],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New Opportunity"
+          },
+          {
+            "href": "/apex/sbqq__sb",
+            "text": "Quote Line Editor"
+          },
+          {
+            "href": "/errors",
+            "text": "Errors page"
+          }
+        ],
+        "takenAt": 1797279118799,
+        "title": "Fixture CRM",
+        "url": "http://localhost:4310/apex/sb?id=a0x000000000001AAA"
+      }
+    ],
+    "warnings": [],
+    "dropped": 0,
+    "contextOverride": null,
+    "lineSnapshot": null,
+    "detectedProduct": "",
+    "story": {
+      "text": ""
+    },
+    "runningUser": {
+      "profile": "",
+      "permissionSets": "",
+      "role": ""
+    }
+  }
+}

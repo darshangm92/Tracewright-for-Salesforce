@@ -1,0 +1,1157 @@
+{
+  "format": "tracewright-recording",
+  "version": 1,
+  "exportedAt": "2026-12-15T00:00:00.000Z",
+  "valuesMasked": false,
+  "recording": {
+    "id": "7ecf1e32-6f1b-408f-9a26-8ba22dea03d6",
+    "name": "New Opportunity with a combobox and a lookup",
+    "tags": [
+      "eval"
+    ],
+    "org": {
+      "host": "localhost",
+      "orgType": "Not Salesforce",
+      "overridden": false
+    },
+    "lang": "en-US",
+    "startedAt": 1797278955163,
+    "stoppedAt": 1797278957559,
+    "events": [
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "",
+        "id": "3c7869bd-cf25-4b80-8e69-362a33b0dd50",
+        "target": null,
+        "ts": 1797278955163,
+        "type": "navigate",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "7a3d6c90-4c5b-48a7-bd68-ec8df4030cdf",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Opportunity Name",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Opportunity Name",
+              "role": "textbox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "textbox"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Opportunity Name"
+            },
+            {
+              "css": "#f-name > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#f-name > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "text",
+          "label": "Opportunity Name",
+          "name": "",
+          "placeholder": "",
+          "role": "textbox",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955297,
+        "type": "change",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new",
+        "value": "Acme - 200 Widgets"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "d8f01784-ed1a-447e-9c64-1c312fdca448",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Account Name",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Account Name",
+              "role": "combobox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "combobox"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Account Name"
+            },
+            {
+              "css": "[placeholder=\"Search Accounts...\"]",
+              "exact": true,
+              "matchCount": 1,
+              "score": 70,
+              "strategy": "placeholder",
+              "totalCount": 1,
+              "value": "Search Accounts..."
+            },
+            {
+              "css": "#new-opp > div:nth-of-type(2) > div > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#new-opp > div:nth-of-type(2) > div > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "text",
+          "label": "Account Name",
+          "name": "",
+          "placeholder": "Search Accounts...",
+          "role": "combobox",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955623,
+        "type": "change",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new",
+        "value": "Acme"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "523eb1e3-2a7c-4aa3-89db-6fa6b536f958",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Acme Corp",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Acme Corp",
+              "role": "option",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "option"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "div",
+              "totalCount": 1,
+              "value": "Acme Corp"
+            },
+            {
+              "css": "#acct-list > div:nth-of-type(1)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#acct-list > div:nth-of-type(1)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "option",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "div",
+          "testAttributes": {},
+          "text": "Acme Corp",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955630,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "b7d5de6c-b5dc-4cc4-888d-854640688b08",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Account Name",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Account Name",
+              "role": "combobox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "combobox"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Account Name"
+            },
+            {
+              "css": "[placeholder=\"Search Accounts...\"]",
+              "exact": true,
+              "matchCount": 1,
+              "score": 70,
+              "strategy": "placeholder",
+              "totalCount": 1,
+              "value": "Search Accounts..."
+            },
+            {
+              "css": "#new-opp > div:nth-of-type(2) > div > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#new-opp > div:nth-of-type(2) > div > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "text",
+          "label": "Account Name",
+          "name": "",
+          "placeholder": "Search Accounts...",
+          "role": "combobox",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955634,
+        "type": "change",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new",
+        "value": "Acme Corp"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "567818a5-742b-4744-8e70-1d31e0abcc0a",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Stage",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Stage",
+              "role": "combobox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "combobox"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Stage"
+            },
+            {
+              "css": "#f-stage > div > button",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#f-stage > div > button"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "Stage",
+          "name": "",
+          "placeholder": "",
+          "role": "combobox",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {},
+          "text": "--None--",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955692,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "5a257328-050b-4c34-a261-87d37cfc5ce5",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Qualification",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Qualification",
+              "role": "option",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "option"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "div",
+              "totalCount": 1,
+              "value": "Qualification"
+            },
+            {
+              "css": "#f-stage > div > div > div:nth-of-type(2)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#f-stage > div > div > div:nth-of-type(2)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "option",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "div",
+          "testAttributes": {},
+          "text": "Qualification",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955791,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "7fd4f339-929a-495d-b388-4a6bf58b144a",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Amount",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Amount",
+              "role": "spinbutton",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "spinbutton"
+            },
+            {
+              "css": "input[name=\"amount\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "amount"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Amount"
+            },
+            {
+              "css": "input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "c-amount-input"
+          ],
+          "id": "",
+          "inputType": "number",
+          "label": "Amount",
+          "name": "amount",
+          "placeholder": "",
+          "role": "spinbutton",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": false,
+              "host": "#new-opp > div:nth-of-type(5) > c-amount-input",
+              "matchCount": 1,
+              "tag": "c-amount-input",
+              "totalCount": 1
+            }
+          ],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955827,
+        "type": "change",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new",
+        "value": "25000"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "d17288dd-6b29-4d5b-a7da-0135429a0165",
+        "key": "Tab",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Amount",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Amount",
+              "role": "spinbutton",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "spinbutton"
+            },
+            {
+              "css": "input[name=\"amount\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "amount"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Amount"
+            },
+            {
+              "css": "input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "c-amount-input"
+          ],
+          "id": "",
+          "inputType": "number",
+          "label": "Amount",
+          "name": "amount",
+          "placeholder": "",
+          "role": "spinbutton",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": false,
+              "host": "#new-opp > div:nth-of-type(5) > c-amount-input",
+              "matchCount": 1,
+              "tag": "c-amount-input",
+              "totalCount": 1
+            }
+          ],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955828,
+        "type": "keydown",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "f33c6072-ad4b-42da-8bdf-566af3185af3",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Private Note",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Private Note",
+              "role": "textbox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "textbox"
+            },
+            {
+              "css": "textarea[name=\"privateNote\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "privateNote"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Private Note"
+            },
+            {
+              "css": "textarea",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "textarea"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "c-secret-note"
+          ],
+          "id": "",
+          "inputType": "",
+          "label": "Private Note",
+          "name": "privateNote",
+          "placeholder": "",
+          "role": "textbox",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": true,
+              "host": "#new-opp > div:nth-of-type(11) > c-secret-note",
+              "matchCount": 1,
+              "tag": "c-secret-note",
+              "totalCount": 1
+            }
+          ],
+          "tag": "textarea",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955934,
+        "type": "change",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new",
+        "value": "Call back next week"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "f34bd689-5475-43ef-9767-5035b3857c7e",
+        "key": "Tab",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Private Note",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Private Note",
+              "role": "textbox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "textbox"
+            },
+            {
+              "css": "textarea[name=\"privateNote\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "privateNote"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Private Note"
+            },
+            {
+              "css": "textarea",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "textarea"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "c-secret-note"
+          ],
+          "id": "",
+          "inputType": "",
+          "label": "Private Note",
+          "name": "privateNote",
+          "placeholder": "",
+          "role": "textbox",
+          "selectionName": "",
+          "shadowPath": [
+            {
+              "closed": true,
+              "host": "#new-opp > div:nth-of-type(11) > c-secret-note",
+              "matchCount": 1,
+              "tag": "c-secret-note",
+              "totalCount": 1
+            }
+          ],
+          "tag": "textarea",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955935,
+        "type": "keydown",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "5422454d-26b3-4994-a4b1-cb5e629d9862",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Save",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Save",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 2,
+              "value": "button"
+            },
+            {
+              "attr": "data-testid",
+              "css": "[data-testid=\"save-opportunity\"]",
+              "matchCount": 1,
+              "score": 90,
+              "strategy": "testid",
+              "totalCount": 1,
+              "value": "save-opportunity"
+            },
+            {
+              "css": "button[name=\"SaveEdit\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 2,
+              "value": "SaveEdit"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "button",
+              "totalCount": 2,
+              "value": "Save"
+            },
+            {
+              "css": "#app > section > footer:nth-of-type(1) > button:nth-of-type(3)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#app > section > footer:nth-of-type(1) > button:nth-of-type(3)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "SaveEdit",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {
+            "data-testid": "save-opportunity"
+          },
+          "text": "Save",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278955992,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "auto": true,
+        "durationMs": 508,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "3c9d190e-c9f4-4fc2-9db0-007345ace542",
+        "kind": "spinner",
+        "lang": "en-US",
+        "selector": "lightning-spinner",
+        "target": null,
+        "ts": 1797278955993,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "http://localhost:4310/lightning/o/Opportunity/new",
+        "id": "08b2beb8-491b-4f99-8536-e94951da7cec",
+        "target": null,
+        "ts": 1797278956527,
+        "type": "navigate",
+        "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view"
+      },
+      {
+        "auto": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view"
+        },
+        "framePath": [],
+        "id": "fef2df4b-8619-44da-98e2-7a3fa9363402",
+        "kind": "toast",
+        "lang": "en-US",
+        "selector": ".slds-notify_toast",
+        "target": null,
+        "text": "Opportunity \"Acme - 200 Widgets\" was created.",
+        "ts": 1797278956529,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view",
+        "variant": "success"
+      }
+    ],
+    "snapshots": [
+      {
+        "buttons": [
+          "📅",
+          "Stage",
+          "Cancel",
+          "Save & New",
+          "Save",
+          "Clear note"
+        ],
+        "context": {
+          "activeTab": "",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "Opportunity",
+          "orgType": "Not Salesforce",
+          "pageType": "new-record",
+          "pathCurrent": "",
+          "pathStages": [],
+          "quickActions": [],
+          "recordId": "",
+          "recordName": "",
+          "relatedList": "",
+          "relatedLists": [],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": ""
+        },
+        "durationMs": 5,
+        "fields": [
+          {
+            "apiName": "",
+            "label": "Opportunity Name",
+            "object": "",
+            "readOnly": false,
+            "required": true,
+            "value": "Acme - 200 Widgets"
+          },
+          {
+            "apiName": "",
+            "label": "Account Name",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "Acme"
+          },
+          {
+            "apiName": "",
+            "label": "Close Date",
+            "object": "",
+            "readOnly": false,
+            "required": true,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Description",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Contact Email",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Partner Portal Password",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "<MASKED>"
+          },
+          {
+            "apiName": "",
+            "label": "Private",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "unchecked"
+          },
+          {
+            "apiName": "",
+            "label": "Lead Source",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "--None--"
+          },
+          {
+            "apiName": "",
+            "label": "Amount",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Private Note",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New Opportunity"
+          },
+          {
+            "href": "/apex/sbqq__sb",
+            "text": "Quote Line Editor"
+          },
+          {
+            "href": "/errors",
+            "text": "Errors page"
+          }
+        ],
+        "takenAt": 1797278955607,
+        "title": "Fixture CRM",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "buttons": [
+          "Edit",
+          "Clone",
+          "Delete",
+          "Mark Stage as Complete",
+          "✎",
+          "New"
+        ],
+        "context": {
+          "activeTab": "Details",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "006",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "Opportunity",
+          "orgType": "Not Salesforce",
+          "pageType": "record-view",
+          "pathCurrent": "Qualification",
+          "pathStages": [
+            "Prospecting",
+            "Qualification",
+            "Needs Analysis",
+            "Proposal",
+            "Closed Won"
+          ],
+          "quickActions": [
+            "Edit",
+            "Clone",
+            "Delete"
+          ],
+          "recordId": "006Hn00000XyZ12IAB",
+          "recordName": "Acme - 200 Widgets",
+          "relatedList": "",
+          "relatedLists": [
+            "Contact Roles",
+            "Quotes"
+          ],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": ""
+        },
+        "durationMs": 2,
+        "fields": [
+          {
+            "apiName": "Name",
+            "label": "Opportunity Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": "Acme - 200 Widgets"
+          },
+          {
+            "apiName": "AccountId",
+            "label": "Account Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": "Acme Corp"
+          },
+          {
+            "apiName": "Amount",
+            "label": "Amount",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "CloseDate",
+            "label": "Close Date",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": ""
+          },
+          {
+            "apiName": "StageName",
+            "label": "Stage",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": "Qualification"
+          },
+          {
+            "apiName": "Probability",
+            "label": "Probability (%)",
+            "object": "Opportunity",
+            "readOnly": true,
+            "required": false,
+            "value": "10"
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New Opportunity"
+          },
+          {
+            "href": "/apex/sbqq__sb",
+            "text": "Quote Line Editor"
+          },
+          {
+            "href": "/errors",
+            "text": "Errors page"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000XyZ12IAB/view",
+            "text": "Details"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000XyZ12IAB/view",
+            "text": "Related"
+          }
+        ],
+        "takenAt": 1797278957546,
+        "title": "Fixture CRM",
+        "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view"
+      }
+    ],
+    "warnings": [],
+    "dropped": 0,
+    "contextOverride": null,
+    "lineSnapshot": null,
+    "detectedProduct": "",
+    "story": {
+      "text": "As a sales rep I want to create an opportunity for an account so that I can track the deal.\nAC1: The opportunity is saved with the chosen account and stage.\nAC2: A success message names the new opportunity."
+    },
+    "runningUser": {
+      "profile": "",
+      "permissionSets": "",
+      "role": ""
+    }
+  }
+}

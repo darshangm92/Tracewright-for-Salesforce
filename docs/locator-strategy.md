@@ -16,6 +16,14 @@ examples only and are not part of this repo.
    - Use an anchored regex when a label varies by package version: `/^(Select|Add to Quote)$/`.
    - Find form fields by the label the modal shows (that is what getByRole sees), not by the API name.
    - Check the role: "Renewal Term" is a `spinbutton`, not a `textbox`.
+   - The exact name is what the browser computes, which can differ from the label a person reads. If the marker of a
+     required field is inside its label and not hidden from the accessibility tree, it is part of the name
+     (`*Opportunity Name`); with `aria-hidden`, an `aria-label` or no marker it is not. Read the name on the page
+     (DevTools > Elements > Accessibility, or `getAccessibleName($0)` in the console); do not assume either form.
+     **Verify locators** compares this name.
+   - `getByLabel` is different: it reads the label's whole text, a marker with `aria-hidden` included, and it also finds
+     other elements with the same `aria-label` (column headers, hidden lists). For required fields and picklists use the
+     role and name.
 2. **A stable attribute the app itself sets**, when role and name are unreliable (most of the CPQ Polymer app):
    - `field` holding the SBQQ API name on Quote Line Editor cells. It is `field`, not `data-field`. This beats
      counting columns, because column order varies per org.

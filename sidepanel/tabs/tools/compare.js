@@ -140,7 +140,7 @@ async function openSuite(cmp, s) {
     original: { summary: '', testCases: structuredClone(s.testCases) },
     warnings: [...(s.warnings || []), `Opened from the model comparison of ${new Date(cmp.createdAt).toLocaleString()} (${s.label}).`],
     usage: { ...s.usage, reasoningTokens: 0, estimated: false }, costUsd: s.costUsd, priceVerified: cmp.priceVerified, calls: s.calls,
-    maskMap: masker.mapping(), rtm: { criteria }, changeLog: [],
+    maskMap: masker.mapping(), createdRecords: s.createdRecords, rtm: { criteria }, changeLog: [],
   });
   await chrome.storage.local.remove(STORAGE_KEYS.resultsUndo);
   announce(`${s.label} (${s.model}) is now the current results.`);

@@ -161,6 +161,9 @@
       // REC-06 the message inside a toast (else the toast's whole text). A13.
       // CONFIRMED 2026-12-12 on a Developer Edition org with CPQ (Sales Console): both selectors; no value change.
       toastText: ['.toastMessage', '.slds-notify__content'],
+      // Owner decision 97: a success message that says a record was created (regex sources, English UI). NOT YET
+      // CONFIRMED; only used together with a click on the new record's name.
+      recordCreatedText: ['\\bwas created\\b'],
       // CONFIRMED 2026-12-12 on a Developer Edition org with CPQ (Sales Console): both selectors, about 40 ms on save;
       // no value change. (Inside the CPQ line editor the spinner is sf-loading-spinner / sb-loading-spinner, not added.)
       spinner: ['lightning-spinner', '.slds-spinner_container'],

@@ -5,7 +5,7 @@ import { golden } from './helpers.js';
 import { pascalName, pageFor, pageClasses, pageFilePath } from '../shared/pom.js';
 import { parseCsv, parseDataFile, rowsToCsv, rowsToJson } from '../shared/data-file.js';
 import { stepSignature, dataDrivenGroups, validateDataDriven, caseIdColumn } from '../shared/data-driven.js';
-import { pageKey, candidateMatches, expectedContext, mergeFrameResults, judge, acceptanceHelp } from '../shared/verify-check.js';
+import { pageKey, candidateMatches, expectedContext, mergeFrameResults, judge, acceptanceHelp, seenAsText } from '../shared/verify-check.js';
 import { guardCell } from '../shared/exporters/csv.js';
 import { applyLocatorFix, fixOccurrences, filesUsing } from '../shared/automation.js';
 import { nativeFilename } from '../shared/exporters/filenames.js';
@@ -274,9 +274,32 @@ test('AUTO-08 Fix with AI prompt: the locator, its result, the code lines and th
   assert.ok(req.estimate.inputTokens > 100);
 });
 
+test('AUTO-08 decision 112 a label that is not the name: said in the panel, never in the text for Fix with AI', () => {
+  const page = 'http://localhost:4310/lightning/o/Opportunity/new';
+  const expected = { pages: null, dialog: null, source: 'framed' };
+  const none = { id: 'L1', status: 'none', total: 0, visible: 0, text: '0 matches', seenAs: ['*Opportunity Name'] };
+  const v = judge(mergeFrameResults([{ results: [none] }]).L1, expected, page, sfConfig);
+  assert.deepEqual([v.ok, v.confirmed, v.text, v.detail, v.seenAs], [false, false, 'No match: 0 matches', '', ['*Opportunity Name']]);
+  assert.equal(seenAsText(v), 'The page shows this label, but a script looks for the exact name, and here that is "*Opportunity Name".');
+  assert.equal(seenAsText({ text: 'No match' }), '');
+  const pass = judge({ ...none, status: 'pass', total: 1, visible: 1 }, expected, page, sfConfig);
+  assert.equal('seenAs' in pass, false);
+});
+
+test('AUTO-08 decision 112 the verifier compares names with content/accname.js, not with the recorder label', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { accname } = await import('../shared/dual.js');
+  assert.equal(accname.flat(' \u00a0* Opportunity\n  Name\u200b '), '* Opportunity Name');
+  const code = readFileSync(new URL('../content/verifier.js', import.meta.url), 'utf8');
+  // The label is still used to explain a miss, after nothing was found; it never decides a match.
+  for (const line of code.split('\n').filter((l) => /L\(\)\.(?:accessibleName|labelText)\(/.test(l))) assert.match(line, /!els\.length/);
+  assert.doesNotMatch(readFileSync(new URL('../content/accname.js', import.meta.url), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''), /stripRequired|slds-required|accessibleName/);
+});
+
 test('AUTO-08 the verifier is a dual script loaded in every frame before content.js', async () => {
   const { CONTENT_FILES } = await import('../shared/constants.js');
   assert.ok(CONTENT_FILES.indexOf('content/verifier.js') > CONTENT_FILES.indexOf('content/locators.js'));
+  assert.ok(CONTENT_FILES.indexOf('content/verifier.js') > CONTENT_FILES.indexOf('content/accname.js'));
   assert.equal(CONTENT_FILES.at(-1), 'content/content.js');
   assert.ok(sfConfig.scopeContainers.length);
 });

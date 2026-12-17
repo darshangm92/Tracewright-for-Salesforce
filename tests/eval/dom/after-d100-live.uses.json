@@ -1,0 +1,22 @@
+{
+  "about": "Decision 108. Where the archived D100 scripts use a locator that cites no recorded step, or whose own words put it on another page than its recorded evidence. Written by hand from the locator's intent and the script line, before the first browser run. `state`: the recorded step whose page state applies (numbered as in the request); null: the recording never reaches that state. Locators that are not listed are checked at the steps they cite, else at the steps that hold their evidence.",
+  "assert-check": {
+    "L8": { "state": 8, "why": "intent \"Opportunity Name field on record view\"; used after the record page opened (script step 9)" }
+  },
+  "new-opportunity": {
+    "L10": { "state": 15, "why": "intent \"heading on record view\"; used after the record page opened" },
+    "L11": { "state": 15, "why": "intent \"Amount spinbutton on record view\"; used after the record page opened" }
+  },
+  "tab-switch": {
+    "L3": { "state": 5, "why": "intent \"Close Date input field\"; on the New Opportunity form in the new tab" },
+    "L4": { "state": 5, "why": "intent \"Save button\"; on the New Opportunity form in the new tab" },
+    "L5": { "state": 5, "why": "intent \"Save & New button\"; on the New Opportunity form in the new tab" },
+    "L6": { "state": null, "why": "intent \"Toast message after save\"; the journey never saves" },
+    "L7": { "state": null, "why": "intent \"field on record page\"; the journey never opens a record" },
+    "L8": { "state": null, "why": "intent \"field on record page\"; the journey never opens a record" }
+  },
+  "upload": {
+    "L5": { "state": 2, "why": "intent \"Opportunities link\"; clicked on the Interactions page" },
+    "L6": { "state": null, "why": "intent \"Opportunity list rows\"; the journey never opens the list view" }
+  }
+}

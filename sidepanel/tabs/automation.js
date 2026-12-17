@@ -4,7 +4,9 @@
 // locator verifier with Fix with AI (owner decision 33), GEN-11 budget check (decision 34). Phase 6 zip export of every
 // file of a run (decision 48).
 import { FRAMEWORKS, REFERENCE_MAX, REFERENCE_FILE_TYPES, AUTOMATION_WARN_CASES, LANGUAGE_INFO } from '../../shared/constants.js';
-import { filesForMode, filesToMarkdown, scriptArchive, scriptZipName } from '../../shared/automation.js';
+import { filesForMode, filesToMarkdown, scriptArchive, scriptZipName, rejectedLocatorLines } from '../../shared/automation.js';
+import { executionReadiness, readinessText } from '../../shared/execution-readiness.js';
+import { ENCODING_LABELS } from '../../shared/source-recovery.js';
 import { zipFiles } from '../../shared/zip.js';
 import { exportFilename } from '../../shared/exporters/filenames.js';
 import { buildAutomationRequest, automationTarget, referenceKey } from '../../background/automate-input.js';
@@ -13,7 +15,10 @@ import { parseDataFile, rowsToCsv, rowsToJson } from '../../shared/data-file.js'
 import { h, setChildren, field, select, message, emptyState, downloadText, downloadBlob, copyText, debounce, announce, uid, checkbox } from '../lib/ui.js';
 import { state, saveSettings, jobRunning, keyBlock } from '../lib/store.js';
 import { startModelJob } from '../lib/budget.js';
-import { verifySection } from './automation/verify-view.js';
+import { verifySection, verifyOnly, flaggedIds } from './automation/verify-view.js';
+import { notFromRecording } from '../../shared/grounding.js';
+import { locatorClassLines } from '../../shared/locator-classes.js';
+import { masking } from '../../shared/dual.js';
 
 export const id = 'automation';
 export const label = 'Automation';
@@ -273,7 +278,7 @@ function objectOrPage(run) {
 function renderOutput() {
   const run = state.automation;
   const mode = auto().valueMode;
-  const key = JSON.stringify([run && run.id, run && run.files && run.files.map((f) => f.content.length), run && run.continuations, mode, jobRunning()]);
+  const key = JSON.stringify([run && run.id, run && run.files && run.files.map((f) => f.content.length), run && run.continuations, mode, jobRunning(), run && run.grounding && [run.grounding.ungrounded, run.grounding.fixed], run && run.verification && run.verification.at]);
   if (key === outputKey) return;
   outputKey = key;
   if (!run || !run.files) {
@@ -296,11 +301,14 @@ function renderOutput() {
     run.framework !== t.framework || run.language !== t.language
       ? message('info', `These scripts are ${run.frameworkLabel || run.framework} ${run.language}. Generate again for ${FRAMEWORKS[t.framework].label} ${t.language}.`) : null,
     mode === 'original' && run.maskMap && run.maskMap.length ? message('info', 'Showing original values. They exist only on this computer; the model saw placeholders.') : null,
+    validationSection(run),
     run.warnings && run.warnings.length ? message('warning', 'Notes on this run', run.warnings) : null,
     run.missingCases && run.missingCases.length ? h('div', {},
       message('warning', `No script for ${run.missingCases.join(', ')}.${run.truncated ? ' The answer was cut off at the output limit.' : ''}`),
       h('button', { type: 'button', class: 'btn', disabled: jobRunning(), text: `Generate the remaining cases (${run.missingCases.length})`, on: { click: () => generate(run.missingCases, true) } })) : null,
     run.issues && run.issues.length ? message('warning', 'Code checks: fix these lines before running the script', run.issues.map((i) => `${i.file} line ${i.line}: ${i.text}`)) : null,
+    groundingSection(run, mode),
+    classSection(run),
     h('div', { class: 'row', style: 'margin:8px 0' },
       h('button', { type: 'button', class: 'btn btn-small', text: 'Download all as .zip', on: { click: () => downloadZip(run, files, mode) } }),
       h('button', { type: 'button', class: 'btn btn-small', text: 'All files as .md', on: { click: () => downloadText(mdName, mdText(), 'text/markdown') } }),
@@ -312,6 +320,60 @@ function renderOutput() {
     listSection('Gaps in the recording', run.recordingGaps),
     listSection('Assumptions', run.assumptions),
     run.followsReference || (run.deviations && run.deviations.length) ? listSection('Deviations from reference', run.deviations, 'None reported.') : null);
+}
+
+/**
+ * GRD-02 / owner decision 72 "Grounding: n of m locators from the recording", what is not from the recording (each
+ * is also a gap with a TODO in the code), and a button that runs the verifier on just those locators. Runs made
+ * before GRD-02 have no grounding result and show nothing.
+ */
+function groundingSection(run, mode) {
+  const g = run.grounding;
+  if (!g) return null;
+  // Decision 81: nothing checked is "not measured", never "0 of 0" shown as a pass.
+  if (!g.total) {
+    const r = run.locatorReport;
+    const why = r && r.generated ? `all ${r.generated} structured locator${r.generated === 1 ? '' : 's'} in the answer were malformed (see the notes above)` : 'the answer lists no structured locators';
+    const urls = notFromRecording(run).filter((l) => l.startsWith('URL '));
+    return message('warning', `Grounding: not measured: ${why}. Check the locators in the code yourself before you run the script.`, urls.length ? urls : undefined);
+  }
+  const from = g.grounded + g.derived;
+  const head = `Grounding: ${from} of ${g.total} locator${g.total === 1 ? '' : 's'} from the recording${g.derived ? ` (${g.derived} built from recorded parts)` : ''}.`;
+  const show = (t) => (mode === 'original' && run.maskMap && run.maskMap.length ? masking.unmaskText(t, run.maskMap) : t);
+  const lines = notFromRecording(run).map(show);
+  const open = lines.filter((l) => !/: fixed with AI and checked on the page\.$/.test(l));
+  if (!open.length) return message('ok', head, lines.length ? lines : undefined);
+  const ids = flaggedIds(run);
+  return h('div', { class: 'section', role: 'group', 'aria-label': 'Grounding' },
+    message('warning', `${head} Not from the recording: each is a gap with a TODO in the code. Check it on your org before you run the script.`, lines),
+    ids.length ? h('button', {
+      type: 'button',
+      class: 'btn btn-small',
+      text: `Verify only these on the page (${ids.length})`,
+      disabled: jobRunning(),
+      on: { click: () => verifyOnly(ids) },
+    }) : null);
+}
+
+/** Owner decision 107: what kind of locators the answer lists, next to the official grounding line above it. */
+function classSection(run) {
+  const lines = locatorClassLines(run);
+  if (!lines.length) return null;
+  return h('details', { class: 'section' }, h('summary', { text: 'Locators by class (diagnostic)' }), h('ul', {}, lines.map((x) => h('li', { text: x }))));
+}
+
+/**
+ * Owner decisions 97 and 98: six statuses that do not stand in for each other, as words and not as colors only, then
+ * what blocks the scripts and what is still open. The exports say the same.
+ */
+function validationSection(run) {
+  const r = executionReadiness(run);
+  const t = readinessText(r);
+  return h('div', { class: 'section', role: 'group', 'aria-label': 'Validation status' },
+    h('h3', { text: 'Validation status' }),
+    message(r.overall === 'blocked' ? 'error' : r.overall === 'accepted' ? 'ok' : 'warning', t.headline, t.blockers.length ? t.blockers : undefined),
+    h('dl', { class: 'validation' }, r.stages.map((s) => [h('dt', { text: s.label }), h('dd', {}, h('span', { class: `tag status-${s.status}`, text: s.status }), ` ${s.detail}`)])),
+    t.unresolved.length ? h('details', {}, h('summary', { text: `Still open (${t.unresolved.length})` }), h('ul', {}, t.unresolved.map((x) => h('li', { text: x })))) : null);
 }
 
 /**
@@ -358,17 +420,49 @@ function fileCard(f, fence, language) {
     if (!d.error && d.format === 'json') extra = h('button', { type: 'button', class: 'btn btn-small', text: 'Download as .csv', 'aria-label': `Download ${f.name} as .csv`, on: { click: () => downloadText(`${base}.csv`, rowsToCsv(d.columns, d.rows), 'text/csv') } });
     if (!d.error && d.format === 'csv' && (language === 'TypeScript' || language === 'JavaScript')) extra = h('button', { type: 'button', class: 'btn btn-small', text: 'Download as .json', 'aria-label': `Download ${f.name} as .json`, on: { click: () => downloadText(`${base}.json`, rowsToJson(d.rows), 'application/json') } });
   }
+  const code = h('code', { text: f.content });
   return h('section', { class: 'file', 'aria-label': f.name },
     h('div', { class: 'file-head' },
-      h('span', {}, h('span', { class: 'file-name', text: f.name }), h('span', { class: 'tag', text: f.role === 'data' ? 'test data' : f.role })),
+      h('span', {}, h('span', { class: 'file-name', text: f.name }), h('span', { class: 'tag', text: f.role === 'data' ? 'test data' : f.role }),
+        f.doubleEscaped ? h('span', { class: 'tag', text: 'blocked' }) : null,
+        (f.recordIds && f.recordIds.length) || (f.placeholderUses && f.placeholderUses.length) || (f.unsupportedDependencies && f.unsupportedDependencies.length) ? h('span', { class: 'tag', text: 'needs correction' }) : null),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn btn-small', text: 'Download', 'aria-label': `Download ${f.name}`, on: { click: () => downloadText(f.name, f.content) } }),
         extra,
         h('button', { type: 'button', class: 'btn btn-small', text: 'Download as .txt', 'aria-label': `Download ${f.name} as .txt`, on: { click: () => downloadText(`${f.name}.txt`, f.content) } }),
         h('button', { type: 'button', class: 'btn btn-small', text: 'Copy', 'aria-label': `Copy ${f.name}`, on: { click: () => copyText(f.content, f.name) } }))),
     assetNote,
+    // Decision 91: the code is kept; what could not be checked is said where the code is.
+    f.rejectedLocators && f.rejectedLocators.length ? h('p', { class: 'hint', style: 'margin:4px 8px 0', text: `${rejectedLocatorLines([f])[0]}. Check the locators in this code yourself.` }) : null,
+    recoveryNote(f, code),
     f.path && f.path !== f.name ? h('p', { class: 'hint', style: 'margin:4px 8px 0', text: `Path in the answer: ${f.path}` }) : null,
-    h('pre', { class: 'code', id: codeId, tabindex: '0', 'aria-label': `Code of ${f.name}`, 'data-lang': fence }, h('code', { text: f.content })));
+    h('pre', { class: 'code', id: codeId, tabindex: '0', 'aria-label': `Code of ${f.name}`, 'data-lang': fence }, code));
+}
+
+/**
+ * Owner decision 96: a file that was escaped twice stays blocked and is shown as the model wrote it. When there is one
+ * safe way to read it, the user can look at that copy and take it on purpose; it is always named as a copy that no
+ * parser has checked.
+ */
+function recoveryNote(f, code) {
+  if (!f.doubleEscaped) return null;
+  const r = f.recovery || {};
+  const note = (text) => h('p', { class: 'hint', style: 'margin:4px 8px 0', text });
+  if (r.text == null) return note(`Blocked: this file was escaped twice and cannot run. It could not be recovered safely${r.reason ? ` (${r.reason})` : ''}. Generate the scripts again.`);
+  const status = h('p', { class: 'hint', role: 'status', style: 'margin:4px 8px 0', text: 'Shown: the original, as the model wrote it.' });
+  const name = f.name.replace(/(\.[^.]+)?$/, (ext) => `.recovered${ext}`);
+  const toggle = h('button', { type: 'button', class: 'btn btn-small', 'aria-pressed': 'false', text: 'Show recovered copy', 'aria-label': `Show recovered copy of ${f.name}` });
+  toggle.addEventListener('click', () => {
+    const on = toggle.getAttribute('aria-pressed') !== 'true';
+    toggle.setAttribute('aria-pressed', String(on));
+    code.textContent = on ? r.text : f.content;
+    status.textContent = on ? 'Shown: the recovered copy. Its syntax was not checked here.' : 'Shown: the original, as the model wrote it.';
+  });
+  return h('div', {},
+    note(`Blocked: this file was escaped twice and cannot run as the model wrote it. A recovered copy is available (${ENCODING_LABELS[r.encoding]}). Download and Copy above give the original.`),
+    h('div', { class: 'row', style: 'margin:4px 8px 0' }, toggle,
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Download recovered copy', 'aria-label': `Download recovered copy of ${f.name}`, on: { click: () => downloadText(name, r.text) } })),
+    status);
 }
 
 function listSection(title, list, emptyText) {

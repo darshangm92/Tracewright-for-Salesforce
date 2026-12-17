@@ -1,0 +1,9 @@
+{
+  "description": "A link opens the form in a new tab, a value is typed there, then back to the first tab (REC-12).",
+  "framework": "playwright",
+  "language": "JavaScript",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": []
+}

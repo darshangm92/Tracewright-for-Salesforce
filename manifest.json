@@ -77,6 +77,7 @@
         "content/observe.js",
         "content/assert-ui.js",
         "content/interactions.js",
+        "content/accname.js",
         "content/verifier.js",
         "content/content.js"
       ],

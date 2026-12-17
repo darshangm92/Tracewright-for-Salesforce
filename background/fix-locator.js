@@ -4,11 +4,11 @@
 // context; otherwise it can be copied or kept as an unverified suggestion. Owner decision 34: one budgeted run.
 import { STORAGE_KEYS } from '../shared/constants.js';
 import { validate, LOCATOR_FIX_SCHEMA } from '../shared/schema.js';
-import { fixOccurrences } from '../shared/automation.js';
+import { fixOccurrences, normalizeLocator } from '../shared/automation.js';
 import { LlmError } from './llm/groq.js';
 import { parseModelJson } from './llm/json.js';
 import { addRunTotals } from './llm/run.js';
-import { buildFixRequest } from './fix-input.js';
+import { buildFixRequest, fixInOldTerms, usesNewReference } from './fix-input.js';
 import { verifyTab } from './verify.js';
 import { getSettings, getLocal, setLocal, serial } from './store.js';
 import { openRun } from './model-call.js';
@@ -27,7 +27,11 @@ export async function runFixLocator(params, ctx) {
   ctx.progress(`Asking ${req.model} for a better locator for ${loc.id}...`);
   const res = await session.call({ task: 'fixLocator', model: req.model, system: req.system, user: req.user, json: true, label: `Fix ${loc.id}` });
   const parsed = parseModelJson(res.text);
-  const value = parsed.ok ? parsed.value : null;
+  // Decision 82 (1): the same normalization as the locators of a generated script.
+  const answer = parsed.ok ? parsed.value : null;
+  const value = answer && answer.locator ? { ...answer, locator: normalizeLocator(answer.locator) } : answer;
+  if (value && usesNewReference(value, loc, req.recordRefs)) throw new LlmError('bad_fix', 'The fix uses the recorded record as if its ID were fixed. Try again.');
+  if (value) Object.assign(value, fixInOldTerms(value, run, loc, req.recordRefs));
   const errs = value ? validate(value, LOCATOR_FIX_SCHEMA) : ['not JSON'];
   if (errs.length) throw new LlmError('bad_fix', `The fix could not be read (${errs.slice(0, 2).join('; ')}). Try again.`);
   // The fix stays in the old locator's frame and shadow path unless the answer gives its own.

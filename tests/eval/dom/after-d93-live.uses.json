@@ -1,0 +1,6 @@
+{
+  "about": "Decision 112. The one archived D93 locator that cites no recorded step and has no recorded evidence. Written by hand from the locator's intent and the script line, before the first browser run of D93. Same rules as after-d100-live.uses.json.",
+  "validation-error": {
+    "L9": { "state": 10, "why": "intent \"Save & New button\"; clicked on the New Opportunity form after the name was entered (test TC-002, step 4)" }
+  }
+}

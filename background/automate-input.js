@@ -2,8 +2,12 @@
 // and the selected cases. Pure: shared by the automate job and the Automation tab estimate.
 import { FRAMEWORKS, AUTOMATION_TOKENS_BASE, AUTOMATION_TOKENS_PER_CASE } from '../shared/constants.js';
 import { masking } from '../shared/dual.js';
+import { withoutFakePaths } from '../shared/fake-path.js';
 import { effectiveSfConfig } from '../shared/settings.js';
 import { splitLoginSteps } from '../shared/automation.js';
+import { groundingEvidence } from '../shared/grounding.js';
+import { recordIdEvidence } from '../shared/record-ids.js';
+import { recordRefs, sendableText, withoutCreatedIds, refMaskEntries } from '../shared/record-refs.js';
 import { buildAutomationPrompt, formatCases } from './prompts/automation.js';
 import { generationContext } from './generate-input.js';
 import { estimateRun } from './llm/usage.js';
@@ -48,6 +52,7 @@ export function buildAutomationRequest(settings, recording, results, caseIds, ov
   const split = splitLoginSteps((recording && recording.events) || [], cfg.login);
   const snaps = (recording && recording.snapshots) || [];
   const context = generationContext(recording) || (results && results.context) || null;
+  const snapshot = snaps[snaps.length - 1] || null;
   const prompt = buildAutomationPrompt({
     framework,
     language,
@@ -55,7 +60,7 @@ export function buildAutomationRequest(settings, recording, results, caseIds, ov
     events: split.kept,
     loginStepsRemoved: split.removed.length,
     context,
-    snapshot: snaps[snaps.length - 1] || null,
+    snapshot,
     reference,
     loginStrategy: (settings.automation || {}).loginStrategy || 'frontdoor',
     sfConfig: cfg,
@@ -65,9 +70,17 @@ export function buildAutomationRequest(settings, recording, results, caseIds, ov
     recordedOn: recording && recording.startedAt ? new Date(recording.startedAt).toISOString().slice(0, 10) : '',
   });
   const masker = masking.createMasker({ detectors: settings.masking.detectors, seed: (results && results.maskMap) || [] });
-  const user = masker.maskText(prompt.user);
+  // Decision 100: what is sent names no created record by its ID. `evidenceText` is the same message with the recorded
+  // values; the local checks read it, so cleaning the request cannot make an answer look better supported.
+  const recordIds = recordIdEvidence((recording && recording.events) || [], cfg);
+  const refs = recordRefs(results && results.createdRecords, recordIds.created);
+  const evidenceText = masker.maskText(withoutFakePaths(prompt.user)); // decision 86
+  const user = masker.maskText(sendableText(withoutFakePaths(prompt.user), refs));
+  const system = withoutCreatedIds(prompt.system, refs);
+  // Decision 92: masked like the message, because one without a sentence in the answer becomes a TODO in the code.
+  const gapEvidence = prompt.stepGaps.map((g) => masker.maskText(withoutCreatedIds(withoutFakePaths(g), refs)));
   const estimate = estimateRun({
-    system: prompt.system,
+    system,
     user,
     expectedOutput: expectedAutomationTokens(cases.length),
     model: settings.model,
@@ -77,7 +90,7 @@ export function buildAutomationRequest(settings, recording, results, caseIds, ov
   return {
     framework,
     language,
-    system: prompt.system,
+    system,
     user,
     cases,
     caseIds: prompt.caseIds,
@@ -85,6 +98,7 @@ export function buildAutomationRequest(settings, recording, results, caseIds, ov
     loginStepsRemoved: split.removed.length,
     loginValues: split.typedValues,
     stepGaps: prompt.stepGaps,
+    gapEvidence,
     excludedEvents: prompt.excludedEvents,
     context,
     unstablePatterns: cfg.unstablePatterns,
@@ -98,6 +112,14 @@ export function buildAutomationRequest(settings, recording, results, caseIds, ov
     pages: prompt.pages,
     dataDriven: prompt.dataDriven,
     groups: prompt.groups,
+    // GRD-02 / decision 78 (E): what the grounding check compares the answer with. Local only, never sent.
+    grounding: groundingEvidence({ steps: prompt.stepEvents, snapshot, promptText: `${prompt.system}\n${evidenceText}`, sfConfig: cfg, maskMap: [...masker.mapping(), ...refMaskEntries(refs)], framework, language }),
+    // Owner decision 97: the records this recording created, for the hardcoded ID check. Local only, never sent.
+    // Decision 98: the libraries of the team's reference script are not foreign. Local only (the prompt has it already).
+    reference: prompt.hasReference ? reference : '',
+    recordIds,
+    // Decision 100: which reference stands for which record. Local only, never sent.
+    recordRefs: refs,
     // Owner decision 32: one case's own text (masked like the prompt), for expected-result columns.
     caseText: (id) => masker.maskText(formatCases(cases.filter((c) => c.id === id))),
   };

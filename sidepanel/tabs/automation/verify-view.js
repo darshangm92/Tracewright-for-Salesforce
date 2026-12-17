@@ -6,7 +6,8 @@
 // it. Owner decision 37: an unknown price is said before Fix with AI is called.
 import { STORAGE_KEYS } from '../../../shared/constants.js';
 import { applyLocatorFix } from '../../../shared/automation.js';
-import { acceptanceHelp } from '../../../shared/verify-check.js';
+import { acceptanceHelp, seenAsText } from '../../../shared/verify-check.js';
+import { mergeVerification } from '../../../shared/execution-readiness.js';
 import { masking } from '../../../shared/dual.js';
 import { buildFixRequest } from '../../../background/fix-input.js';
 import { h, setChildren, message, copyText, announce } from '../../lib/ui.js';
@@ -15,7 +16,7 @@ import { startModelJob } from '../../lib/budget.js';
 import { unpricedNote } from '../../../background/llm/usage.js';
 
 /** Panel-only state: the last verification of this run, and what is in progress. */
-const ui = { runId: null, result: null, busy: '', msg: null, highlighted: '' };
+const ui = { runId: null, result: null, busy: '', msg: null, highlighted: '', subset: 0 };
 let lastKey = '';
 
 function locText(l) {
@@ -47,11 +48,12 @@ export function verifySection(container) {
     const res = r && r.results[l.id];
     const fixed = (run.fixes || []).some((f) => f.locatorId === l.id);
     const suggested = !fixed && (run.suggestions || []).some((x) => x.locatorId === l.id);
+    const flagged = flaggedIds(run).includes(l.id);
     const cls = !res ? 'verify-unknown' : res.confirmed ? 'verify-pass' : res.ok ? 'verify-unknown' : 'verify-fail';
     return h('tr', {},
-      h('th', { scope: 'row' }, h('strong', { text: l.id || '?' }), l.intent ? h('div', { class: 'hint', text: l.intent }) : null, fixed ? h('div', { class: 'hint', text: 'Fixed with AI' }) : null, suggested ? h('div', { class: 'hint', text: 'Unresolved; unverified suggestion saved' }) : null),
+      h('th', { scope: 'row' }, h('strong', { text: l.id || '?' }), l.intent ? h('div', { class: 'hint', text: l.intent }) : null, fixed ? h('div', { class: 'hint', text: 'Fixed with AI' }) : null, flagged ? h('div', { class: 'hint', text: 'Not from the recording' }) : null, suggested ? h('div', { class: 'hint', text: 'Unresolved; unverified suggestion saved' }) : null),
       h('td', { class: 'mono', text: show(locText(l)) + ((l.framePath || []).length ? ` (frame ${l.framePath.map((f) => f.selector).join(' > ')})` : '') }),
-      h('td', {}, h('span', { class: cls, text: res ? res.text : 'Not checked' }), res && res.detail ? h('div', { class: 'hint', text: res.detail }) : null),
+      h('td', {}, h('span', { class: cls, text: res ? res.text : 'Not checked' }), res && res.detail ? h('div', { class: 'hint', text: res.detail }) : null, seenAsText(res) ? h('div', { class: 'hint', text: seenAsText(res) }) : null),
       h('td', {}, h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn btn-small', text: 'Highlight', 'aria-label': `Highlight ${l.id}`, disabled: !canRun, on: { click: () => highlight(l) } }),
         res && !res.confirmed ? h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'Fix with AI', 'aria-label': `Fix ${l.id} with AI`, disabled: !canRun || !!keyBlock([state.settings.model]), on: { click: () => fix(l, res) } }) : null)));
@@ -68,7 +70,7 @@ export function verifySection(container) {
     priceNote ? h('p', { class: 'hint', text: `Fix with AI: ${priceNote}` }) : null,
     ui.msg ? message(ui.msg[0], ui.msg[1]) : null,
     r && r.originWarning ? message('warning', r.originWarning) : null,
-    r ? h('p', { role: 'status', id: 'verify-summary', text: `${Object.values(r.results).filter((x) => x.confirmed).length} of ${run.locators.length} locators pass on this page.` }) : null,
+    r ? h('p', { role: 'status', id: 'verify-summary', tabindex: '-1', text: summaryText(r, run) }) : null,
     h('div', { class: 'rtm-scroll', role: 'region', 'aria-label': 'Locator results', tabindex: '0' },
       h('table', { class: 'verify-table' },
         h('caption', { class: 'visually-hidden', text: 'Structured locators and their results on the page' }),
@@ -81,15 +83,54 @@ export function verifySection(container) {
 
 function setMsg(kind, text) { ui.msg = [kind, text]; announce(text); }
 
-async function verify() {
+/** GRD-02 The ids of the locators the grounding check flagged and no accepted fix has resolved. */
+export function flaggedIds(run) {
+  const items = (run && run.grounding && run.grounding.items) || [];
+  return items.filter((i) => i.kind === 'locator' && i.verdict === 'ungrounded' && !i.fixedAt && i.id).map((i) => i.id);
+}
+
+function summaryText(r, run) {
+  const pass = Object.values(r.results).filter((x) => x.confirmed).length;
+  if (!ui.subset) return `${pass} of ${run.locators.length} locators pass on this page.`;
+  return `${pass} of ${ui.subset} locator${ui.subset === 1 ? '' : 's'} not from the recording ${pass === 1 && ui.subset === 1 ? 'passes' : 'pass'} on this page.`;
+}
+
+/** AUTO-08 Run the verifier on every locator, or (GRD-02) on just the given ones. */
+async function verify(subset) {
   const run = state.automation;
+  const list = subset || run.locators;
   ui.busy = 'verify';
   ui.msg = null;
   refresh();
-  const res = await sendMessage({ type: 'verify:run', tabId: state.tab.id, locators: run.locators });
+  const res = await sendMessage({ type: 'verify:run', tabId: state.tab.id, locators: list });
   ui.busy = '';
-  if (res.ok) { ui.result = res; announce(`${Object.values(res.results).filter((x) => x.confirmed).length} of ${run.locators.length} locators pass.`); } else setMsg('error', res.error || 'The page could not be checked.');
+  if (res.ok) {
+    ui.result = res;
+    ui.subset = subset ? list.length : 0;
+    // Decision 98: kept with the run, so the validation status and the exports know what was checked on the page.
+    const cur = state.automation;
+    if (cur && cur.id === run.id) await setLocal(STORAGE_KEYS.automation, { ...cur, verification: mergeVerification(cur.verification, res) });
+    announce(summaryText(res, run));
+  } else setMsg('error', res.error || 'The page could not be checked.');
   refresh();
+}
+
+/**
+ * GRD-02 "Verify only these": run the verifier on the locators that are not from the recording, then move focus to
+ * the result line of the Verify locators section.
+ */
+export async function verifyOnly(ids) {
+  const run = state.automation;
+  const list = ((run && run.locators) || []).filter((l) => ids.includes(l.id));
+  if (!list.length || ui.busy || jobRunning()) return;
+  if (state.tab.id == null) {
+    setMsg('error', 'No page to check: open the recorded Salesforce page in this tab, then verify.');
+    refresh();
+    return;
+  }
+  await verify(list);
+  const el = document.getElementById('verify-summary');
+  if (el) el.focus();
 }
 
 async function highlight(l) {

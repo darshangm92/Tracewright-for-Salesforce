@@ -3,8 +3,10 @@
 // sets only flow, structure and style; every departure is reported in deviations[].
 import { FRAMEWORKS, LANGUAGE_INFO, MAX_EVENTS_FOR_GENERATION, REFERENCE_MAX } from '../../shared/constants.js';
 import { locatorHint } from '../../shared/locator-hints.js';
-import { describeEvent, targetLabel } from '../../shared/steps.js';
+import { describeEvent, targetLabel, formatSize } from '../../shared/steps.js';
 import { formatContext } from './testcases.js';
+import { persona } from './persona.js';
+import { hasFakePath } from '../../shared/fake-path.js';
 import { pageClasses, pageFilePath } from '../../shared/pom.js';
 import { dataDrivenGroups } from '../../shared/data-driven.js';
 
@@ -221,6 +223,8 @@ export function formatAutomationStep(e, n, framework, language, sfCfg) {
   }
   if (e.type === 'assert') {
     lines.push(`   assert: ${e.assertType}${e.expected != null && e.expected !== '' ? ` ${JSON.stringify(String(e.expected))}` : ''}${e.assertType === 'urlContains' ? ' (on the page URL)' : ''}`);
+    // Decision 86: the recorded value had the browser's fake path; only the file name is left in the message.
+    if (hasFakePath(e.expected)) lines.push('   note: the browser adds a path of its own to the value of a file input. Assert that the value ends with the file name.');
   }
   const gap = (g, label) => {
     lines.push(`   GAP: ${g}`);
@@ -308,8 +312,17 @@ function interactionRules(events, framework) {
   if (has('hover')) out.push(pw ? '- Hover: locator.hover(), then wait for the menu, tooltip or dialog.' : '- Hover: new Actions(driver).moveToElement(element).perform(), then wait for the menu, tooltip or dialog.');
   if (has('dblclick')) out.push(pw ? '- Double-click: locator.dblclick().' : '- Double-click: new Actions(driver).doubleClick(element).perform().');
   if (has('drag')) out.push(pw ? '- Drag: source.dragTo(target). For pointer-built boards, hover the source, mouse.down(), hover the target, mouse.up().' : '- Drag: new Actions(driver).dragAndDrop(source, target).perform(); if the page uses pointer events, clickAndHold, moveToElement, release.');
-  if (has('upload')) out.push(pw ? '- Upload: setInputFiles(path) on the file input, with the path from a constant marked TODO.' : '- Upload: sendKeys(absolute path) on the file input, with the path from a constant marked TODO.');
+  if (has('upload')) out.push(`- Upload: ${pw ? 'setInputFiles(path)' : 'sendKeys(absolute path)'} on the file input. Read the path from the environment variable listed under "External files" and stop with a message that names the file when it is not set. Never write a file path in code, not even as a placeholder.`);
   return out;
+}
+
+/**
+ * Decision 86 The files the test needs from outside: name, size, step, and the environment variable for its path. The
+ * variable is numbered, never built from the file name, which can hold personal data.
+ */
+export function externalFiles(events) {
+  let n = 0;
+  return events.flatMap((e, i) => (e.type !== 'upload' ? [] : (e.files && e.files.length ? e.files : [{}]).map((f) => `- ${f.name || 'a file with no recorded name'}${f.size ? ` (${formatSize(f.size)})` : ''}, step ${i + 1}: path from the environment variable UPLOAD_FILE_${++n}.`)));
 }
 
 /** The selected cases, compact and readable. */
@@ -392,7 +405,7 @@ export function buildAutomationPrompt(input) {
 
   const system = [
     '# Persona',
-    `You are a senior SDET who writes ${fw.label} tests in ${language} for Salesforce Lightning, Sales Cloud, Service Cloud, Salesforce CPQ and Revenue Cloud.`,
+    persona('automation', { framework: fw.label, language }), // PRM-01
     '',
     '# Instruction',
     `Write one automated test for each selected test case (${ids.join(', ')}), using the recorded steps, their locators and observations, and the Salesforce context in the user message.`,
@@ -452,8 +465,9 @@ export function buildAutomationPrompt(input) {
     '',
     '# Output (Appendix A.2)',
     'Return one JSON object only: no prose, no markdown, no code fences. Shape:',
-    `{"framework": "${framework}", "language": "${language}", "followsReference": ${hasReference}, "files": [{"path": "tests/<name>", "role": "${['spec', ...(pom ? ['page'] : []), ...(dd && groups.length ? ['data'] : []), 'setup'].join(' | ')}", "content": "<the whole file>"}], "locators": [{"id": "L1", "intent": "what the element is", "strategy": "css | xpath | testid | role | label | placeholder | text", "value": "selector, role, label or text", "name": "accessible name, for role", "framePath": [{"selector": "iframe css"}], "shadowPath": [{"host": "host css"}], "usedIn": ["tests/<name>"]}], "gaps": ["..."], "assumptions": ["..."], "deviations": ["..."]}`,
+    `{"framework": "${framework}", "language": "${language}", "followsReference": ${hasReference}, "files": [{"path": "tests/<name>", "role": "${['spec', ...(pom ? ['page'] : []), ...(dd && groups.length ? ['data'] : []), 'setup'].join(' | ')}", "content": "<the whole file>"}], "locators": [{"id": "L1", "intent": "what the element is", "strategy": "css | xpath | testid | role | label | placeholder | text", "value": "selector, role, label or text", "name": "accessible name, for role", "framePath": [{"selector": "iframe css"}], "shadowPath": [{"host": "host css"}], "usedIn": ["tests/<name>"], "steps": [3]}], "gaps": ["..."], "assumptions": ["..."], "deviations": ["..."]}`,
     '- "locators" lists every distinct element locator the code uses, once.',
+    '- "steps" lists the numbers of the recorded steps (as numbered under "Recorded steps") that each locator comes from. A locator no recorded step shows has "steps": [] and an entry in "assumptions" that says where it comes from.',
     '- "gaps" lists what was not captured; each gap is also a TODO comment in the code.',
     '- "assumptions" lists what the code relies on (environment variables, config, test data that must exist).',
     '- File content is the complete file, with real newlines escaped as \\n in the JSON string.',
@@ -495,6 +509,8 @@ export function buildAutomationPrompt(input) {
   user.push('');
   const fields = formatFields(input.snapshot);
   if (fields) user.push('## Page fields (latest snapshot: label | API name | required | read-only | value)', fields, '');
+  const external = externalFiles(events);
+  if (external.length) user.push('## External files (not in the recording: only the name and size are known)', ...external, '');
   if (hasReference) {
     user.push(`## Reference script (${language}, ${reference.length} characters)`, '<<<REFERENCE', reference, 'REFERENCE>>>', '');
   } else {
@@ -502,5 +518,6 @@ export function buildAutomationPrompt(input) {
   }
   user.push(`Write the ${fw.label} ${language} tests for ${ids.join(', ')} as one JSON object.`);
 
-  return { system, user: user.join('\n'), caseIds: ids, stepGaps, excludedEvents: excluded, hasReference, pages, groups, structure: pom ? 'pom' : 'single', dataDriven: dd };
+  // GRD-02 / decision 78 (E): the numbered steps as the prompt lists them (step n is stepEvents[n - 1]).
+  return { system, user: user.join('\n'), caseIds: ids, stepGaps, excludedEvents: excluded, hasReference, pages, groups, structure: pom ? 'pom' : 'single', dataDriven: dd, stepEvents: events };
 }

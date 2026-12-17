@@ -20,7 +20,8 @@ import { getRecording } from './recorder.js';
 import { listMetadata } from './metadata.js';
 
 const STOP_CODES = new Set(['auth', 'no_key', 'budget', 'cancelled']);
-export const COMPARE_PROMPT_VERSION = 1;
+/** Decision 78 (H): 2 since the test case and review prompts use the shared persona (PRM-01). */
+export const COMPARE_PROMPT_VERSION = 4; // decision 100: created records are named by reference
 
 /**
  * @param {{models:string[], review?:boolean, budget?:any}} params
@@ -67,7 +68,7 @@ export async function runCompare(params, ctx) {
         durationMs: calls.reduce((n, c) => n + (c.durationMs || 0), 0),
         usage: { inputTokens: calls.reduce((n, c) => n + c.inputTokens, 0), outputTokens: calls.reduce((n, c) => n + c.outputTokens, 0) },
         costUsd: calls.some((c) => c.costUsd == null) ? null : calls.reduce((n, c) => n + c.costUsd, 0),
-        calls, options: req.options, context: req.context, criteria: req.criteria, maskMap: req.maskMap,
+        calls, options: req.options, context: req.context, criteria: req.criteria, maskMap: req.maskMap, createdRecords: req.createdRecords,
       });
     } catch (e) {
       const err = /** @type {any} */ (e);
@@ -83,7 +84,7 @@ export async function runCompare(params, ctx) {
     for (let k = 0; k < order.length; k++) {
       const suite = done.find((x) => x.label === order[k]);
       ctx.progress(`Judge ${judge.model}: suite ${k + 1} of ${order.length}...`);
-      const rr = buildReviewRequest(settings, { testCases: suite.testCases, maskMap: suite.maskMap, recordingId: recording.id, context: suite.context, rtm: { criteria: suite.criteria }, options: suite.options }, recording, judge.model, metadata);
+      const rr = buildReviewRequest(settings, { testCases: suite.testCases, maskMap: suite.maskMap, createdRecords: suite.createdRecords, recordingId: recording.id, context: suite.context, rtm: { criteria: suite.criteria }, options: suite.options }, recording, judge.model, metadata);
       try {
         const res = await run.call({ task: 'review', model: judge.model, system: rr.system, user: rr.user, json: true, label: `Judge, suite ${k + 1}` });
         const parsed = parseModelJson(res.text);

@@ -1,12 +1,13 @@
 // TOOL-02 bug report prompt (owner decision 41: the model drafts title, expected, actual and severity only; the facts
 // are fixed). Owner decision 39: screenshots appear as neutral references; the model never sees an image. Pure.
 import { evidenceLine } from '../../shared/bug-report.js';
+import { persona } from './persona.js';
 
-export const BUG_PROMPT_VERSION = 1;
+/** Decision 78 (H): 2 since the shared persona (PRM-01). */
+export const BUG_PROMPT_VERSION = 2;
 
 const SYSTEM = [
-  'You are a senior Salesforce QA engineer drafting a defect report for a developer.',
-  'You write only four parts: the title, the expected result, the actual result, and the suggested severity with a reason. The environment, preconditions, steps to reproduce and evidence are fixed facts that the tool adds itself: never restate, reorder, reword or add steps.',
+  persona('bugreport'), // PRM-01
   'Rules:',
   '- Use only what the tester\'s description, the steps and the evidence list say. Do not invent field values, messages, record names, configuration or causes.',
   '- Expected result: what should have happened, as stated or clearly implied by the tester\'s description. If it is not stated or clearly implied, set expected.needsConfirmation to true and write what the tester must confirm, starting with "Needs confirmation:".',

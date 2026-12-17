@@ -2,7 +2,9 @@
 // structured locator in this frame and its shadow path with the strategies css, xpath, testid, role + name,
 // label, placeholder and text; counts total and visible matches; draws numbered outlines in a closed shadow root;
 // builds the area snapshot for Fix with AI. Owner decisions 7 and 33: a locator passes only with exactly one
-// visible match in the right frame and shadow-root context. Names use the recorder's own accessibleName().
+// visible match in the right frame and shadow-root context. Owner decision 112: role names and labels are compared as the
+// script's engine compares them (content/accname.js), never with the recorder's human-readable label, which leaves the
+// marker of a required field out and so reported a match that a script does not find.
 (function (root) {
   'use strict';
   const TW = (root.TW = root.TW || {});
@@ -60,6 +62,7 @@
   // ------------------------------------------------------------ DOM
 
   const L = () => TW.locators;
+  const A = () => TW.accname;
 
   function isOwn(el) {
     return !!el && el.nodeType === 1 && el.tagName.toLowerCase().startsWith(OWN_PREFIX);
@@ -124,7 +127,8 @@
   /**
    * AUTO-08 The elements a structured locator matches in this frame.
    * @param {{strategy:string, value:string, name?:string, shadowPath?:{host:string}[]}} loc
-   * @returns {{elements:Element[], error:string}}
+   * @returns {{elements:Element[], error:string, seenAs?:string[]}} `seenAs`: nothing matched, but an element carries this
+   *   text as its human-readable label; these are the names a script sees there
    */
   function find(loc) {
     const sh = resolveShadow(loc.shadowPath);
@@ -142,6 +146,8 @@
       return out;
     };
     let els = null;
+    let seenAs = [];
+    const others = (css, pred, names) => [...new Set((all(css, (e) => L().isVisible(e) && pred(e)) || []).flatMap(names).filter(Boolean))].slice(0, 3);
     switch (loc.strategy) {
       case 'css':
         els = all(v);
@@ -160,13 +166,19 @@
         break;
       case 'role': {
         const role = v;
-        const name = loc.name == null ? null : String(loc.name);
-        els = all(ROLE_SELECTORS[role] || `[role="${cssValue(role)}"]`, (e) => L().roleOf(e) === role && (name == null || name === '' || L().accessibleName(e) === name));
+        const name = A().flat(loc.name);
+        // A role without its own selector is looked for everywhere: nav, th and li have their role without an attribute.
+        const css = ROLE_SELECTORS[role] || '*';
+        els = all(css, (e) => A().roleOf(e) === role && (!name || A().nameOf(e) === name));
+        if (name && els && !els.length) seenAs = others(css, (e) => A().roleOf(e) === role && L().accessibleName(e) === name, (e) => [A().nameOf(e)]);
         break;
       }
-      case 'label':
-        els = all('input,select,textarea,[role=combobox],[role=textbox],[role=checkbox],[role=radio],[role=switch],[role=spinbutton]', (e) => L().isFormControl(e) && L().labelText(e) === v);
+      case 'label': {
+        const text = A().flat(v);
+        els = text ? all('*', (e) => A().labelsOf(e).includes(text)) : [];
+        if (!els.length) seenAs = others('input,select,textarea,[role]', (e) => L().isFormControl(e) && L().labelText(e) === v, (e) => A().labelsOf(e));
         break;
+      }
       case 'placeholder':
         els = all(`[placeholder="${cssValue(v)}"]`);
         break;
@@ -180,7 +192,15 @@
       default:
         return { elements: [], error: `unknown strategy "${loc.strategy}"` };
     }
-    return { elements: els || [], error: '' };
+    return { elements: els || [], error: '', ...(seenAs.length ? { seenAs } : {}) };
+  }
+
+  /**
+   * Owner decisions 7 and 112 Is a match visible to this locator? A role locator looks at the accessibility tree, so an
+   * element that is drawn but hidden from it (aria-hidden) is not found by a script.
+   */
+  function visibleTo(loc, el) {
+    return L().isVisible(el) && !(loc.strategy === 'role' && A().hidden(el));
   }
 
   const DIALOG = '[role="dialog"]:not(#auraError),.slds-modal:not(#auraError),dialog[open]';
@@ -203,7 +223,7 @@
       if (!framePathMatches(loc.framePath, own)) continue;
       const f = find(loc);
       if (f.error) { results.push({ id: loc.id, status: 'inaccessible', note: f.error, total: 0, visible: 0, text: f.error }); continue; }
-      const vis = f.elements.filter((e) => L().isVisible(e));
+      const vis = f.elements.filter((e) => visibleTo(loc, e));
       results.push({
         id: loc.id,
         status: classify(f.elements.length, vis.length),
@@ -211,6 +231,7 @@
         visible: vis.length,
         text: countText(f.elements.length, vis.length),
         inDialog: vis.length === 1 ? inDialog(vis[0]) : null,
+        ...(f.seenAs ? { seenAs: f.seenAs.map((s) => s.slice(0, 80)) } : {}),
       });
     }
     return { frame: own, url: location.href, top: window === window.top, results };
@@ -244,7 +265,7 @@
     f.elements.forEach((el, i) => {
       const r = el.getBoundingClientRect();
       const box = document.createElement('div');
-      box.className = `box${L().isVisible(el) ? '' : ' hidden'}`;
+      box.className = `box${visibleTo(loc, el) ? '' : ' hidden'}`;
       box.style.top = `${r.top + window.scrollY - 3}px`;
       box.style.left = `${r.left + window.scrollX - 3}px`;
       box.style.width = `${Math.max(r.width, 4) + 6}px`;

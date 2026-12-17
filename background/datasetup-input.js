@@ -1,6 +1,9 @@
 // TOOL-01 Data setup request: the masked inputs, the provenance corpus (owner decision 40), the messages and the
 // estimate. Pure: shared by the job and the Tools tab (estimate before Generate, decision 37).
 import { masking } from '../shared/dual.js';
+import { withoutFakePaths } from '../shared/fake-path.js';
+import { recordIdEvidence } from '../shared/record-ids.js';
+import { recordRefs, sendableText } from '../shared/record-refs.js';
 import { formatMetadataBlock, observedFields } from '../shared/metadata.js';
 import { splitLoginSteps } from '../shared/automation.js';
 import { effectiveSfConfig } from '../shared/settings.js';
@@ -38,7 +41,7 @@ export function buildDataSetupRequest(settings, recording, results, metadataEntr
   if (!entries.length) throw new Error('Import field metadata for the objects to create on the Context tab first ("sf sobject describe"). Field API names come only from imported metadata.');
   const masker = masking.createMasker({ detectors: settings.masking.detectors, seed: (results && results.maskMap) || [] });
   const login = splitLoginSteps(recording.events, effectiveSfConfig(settings).login);
-  const steps = masker.maskText(formatSteps(login.kept.filter((e) => !e.ignored)));
+  const steps = masker.maskText(withoutFakePaths(formatSteps(login.kept.filter((e) => !e.ignored)))); // decision 86
   const context = latestContext(recording);
   const contextMasked = masker.maskDeep({ orgType: (recording.org && recording.org.orgType) || '', objectApiName: context.objectApiName || '', recordName: context.recordName || '', product: isCpq(recording, context) ? 'cpq' : (context.product || '') });
   const cases = ((results && results.testCases) || []).slice(0, 50).map((c) => ({ id: c.id, title: c.title, preconditions: c.preconditions || [], dataSetup: c.dataSetup || [], testData: c.testData || [] }));
@@ -46,10 +49,13 @@ export function buildDataSetupRequest(settings, recording, results, metadataEntr
     const obs = observedFields(recording, e.object.name);
     return masker.maskText(formatMetadataBlock(e, { observedNames: obs.names, observedLabels: obs.labels, selected: e.selected || [] }).text);
   });
-  const prompt = buildDataSetupPrompt({ objectBlocks, steps, cases, context: contextMasked });
+  const built = buildDataSetupPrompt({ objectBlocks, steps, cases, context: contextMasked });
+  // Decision 100: the message only; the provenance corpus below keeps the recorded values.
+  const refs = recordRefs(results && results.createdRecords, recordIdEvidence(recording.events, effectiveSfConfig(settings)).created);
+  const prompt = { ...built, user: sendableText(withoutFakePaths(built.user), refs) };
   // Owner decision 40 provenance: recorded steps and values, the cases, the context and snapshot values, masked alike.
   const snapValues = ((recording.snapshots || []).flatMap((s) => (s.fields || []).map((f) => `${f.label}: ${f.value || ''}`)));
-  const corpusTexts = [steps, JSON.stringify(cases), JSON.stringify(contextMasked), masker.maskText(snapValues.join('\n'))];
+  const corpusTexts = [steps, withoutFakePaths(JSON.stringify(cases)), JSON.stringify(contextMasked), masker.maskText(withoutFakePaths(snapValues.join('\n')))];
   const estimate = estimateRun({ system: prompt.system, user: prompt.user, expectedOutput: DATA_OUTPUT_TOKENS, model: settings.model, pricing: settings.pricing, tpmLimits: settings.tpmLimits });
   return {
     system: prompt.system, user: prompt.user, promptVersion: prompt.version, estimate, model: settings.model,

@@ -33,10 +33,10 @@ export const DEFAULT_OUTPUT_CAPS = [
   { pattern: '.*', cap: 8192 },
 ];
 
-/** LLM-09 starting prices in USD per 1M tokens (verify on Groq's pricing page). */
+/** LLM-09 / decision 102 starting prices in USD per 1M tokens (console.groq.com/docs/models, read 2026-12-16). */
 export const DEFAULT_PRICING = [
-  { model: 'openai/gpt-oss-120b', input: 0.15, output: 0.6, verified: false },
-  { model: 'openai/gpt-oss-20b', input: 0.075, output: 0.3, verified: false },
+  { model: 'openai/gpt-oss-120b', input: 0.33, output: 0.71, verified: false },
+  { model: 'openai/gpt-oss-20b', input: 0.17, output: 0.36, verified: false },
   { model: 'qwen/qwen3.8-27b', input: 0.8, output: 4.0, verified: false },
 ];
 
@@ -143,7 +143,7 @@ export const AUTOMATION_TOKENS_PER_CASE = 1200;
 export const VALUE_MODES = ['masked', 'original'];
 
 /** Content script files in load order. Must match manifest.json content_scripts (checked by a unit test). */
-export const CONTENT_FILES = ['shared/sf-config.js', 'shared/sf-url.js', 'shared/masking.js', 'content/locators.js', 'content/observe.js', 'content/assert-ui.js', 'content/interactions.js', 'content/verifier.js', 'content/content.js'];
+export const CONTENT_FILES = ['shared/sf-config.js', 'shared/sf-url.js', 'shared/masking.js', 'content/locators.js', 'content/observe.js', 'content/assert-ui.js', 'content/interactions.js', 'content/accname.js', 'content/verifier.js', 'content/content.js'];
 
 export const STORAGE_KEYS = {
   settings: 'settings',

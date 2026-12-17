@@ -4,6 +4,22 @@ Cases: TC-001, TC-002, TC-003
 Model: openai/gpt-oss-120b
 Values: masked placeholders such as <EMAIL_1>, exactly as the model wrote them. <MASKED> values have no original.
 
+Validation status. Blocked: do not run these scripts before the points below are corrected.
+- Response format: unverified (this run was made before the format check was recorded)
+- Evidence grounding: unverified (no locator could be compared with the recording)
+- Locator verification: unverified (there is no structured locator to check)
+- Source syntax: unverified (1 file valid, 3 files not parsed)
+- Compilation: unverified (not attempted: it needs the test libraries)
+- Runtime: unverified (not run)
+
+Correct before running
+- No test for TC-003
+
+Still open
+- 1 evidence gap reported by the model, each with a TODO
+- 1 gap in the recording itself
+- 1 code check finding
+
 Files
 - tests/opportunity.spec.ts (spec)
 - pages/OpportunityNewPage.ts (page)

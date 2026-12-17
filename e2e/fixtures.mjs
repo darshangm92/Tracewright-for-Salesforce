@@ -130,8 +130,8 @@ export async function stopRecording(panel, sw) {
 }
 
 /** TEST-04 Queue mock Groq modes for the next chat completion requests (see e2e/mock-groq.mjs). */
-export async function mockNext(modes, retryAfter) {
-  const res = await fetch(`${MOCK_BASE.replace(/\/openai\/v1$/, '')}/__mock/next`, { method: 'POST', body: JSON.stringify({ modes, retryAfter }) });
+export async function mockNext(modes, retryAfter, recordId) {
+  const res = await fetch(`${MOCK_BASE.replace(/\/openai\/v1$/, '')}/__mock/next`, { method: 'POST', body: JSON.stringify({ modes, retryAfter, recordId }) });
   if (!res.ok) throw new Error(`mock: ${await res.text()}`);
 }
 

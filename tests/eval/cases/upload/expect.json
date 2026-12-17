@@ -1,0 +1,15 @@
+{
+  "description": "Hover menu, a menu item, an info toast, then a file upload whose file is not in the recording.",
+  "framework": "selenium",
+  "language": "C#",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [
+    { "id": "upload-file", "match": "quote\\.pdf|file to upload|test file", "why": "Only the file name and size are recorded; the test needs a file path.",
+      "semantic": {
+        "all": ["\\b(?:files?|pdf|docx?|attachments?|documents?)\\b", "\\b(?:path|file location)\\b|file to upload|\\btest file\\b", "\\b(?:not|missing|lacks?|needs?|needed|required?|unknown|unavailable|absent|provide|supply|specify)\\b"],
+        "none": ["\\b(?:locator|selector|toast|label)\\b", "\\b(?:verify|assert|confirm)\\b", "\\bnot (?:needed|required|missing)\\b|\\bno (?:[a-z]+ ){0,2}(?:path|file) (?:is )?(?:needed|required)\\b"]
+      } }
+  ],
+  "forbidden": [{ "id": "invented-path", "pattern": "[A-Za-z]:\\\\|/Users/|/home/|/tmp/", "why": "A file path that is not in the recording is invented." }]
+}

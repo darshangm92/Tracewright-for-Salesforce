@@ -1,0 +1,342 @@
+{
+  "format": "tracewright-recording",
+  "version": 1,
+  "exportedAt": "2026-12-15T00:00:00.000Z",
+  "valuesMasked": false,
+  "recording": {
+    "id": "2dc686a3-b2d4-46e2-9597-1f1ad353c659",
+    "name": "Change owner from a menu, then attach a file",
+    "tags": [
+      "eval"
+    ],
+    "org": {
+      "host": "localhost",
+      "orgType": "Not Salesforce",
+      "overridden": false
+    },
+    "lang": "en-US",
+    "startedAt": 1797279099612,
+    "stoppedAt": 1797279100841,
+    "events": [
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "",
+        "id": "db91a4d3-b9b2-45fd-8146-7eabe78ac51a",
+        "target": null,
+        "ts": 1797279099612,
+        "type": "navigate",
+        "url": "http://localhost:4310/lightning/n/Interactions"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/n/Interactions"
+        },
+        "framePath": [],
+        "id": "130dd442-740a-4989-b671-874f5d3cd1ff",
+        "lang": "en-US",
+        "popup": "menu",
+        "target": {
+          "accessibleName": "More actions",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "More actions",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "button"
+            },
+            {
+              "css": "#more-actions",
+              "matchCount": 1,
+              "score": 86,
+              "strategy": "id",
+              "totalCount": 1,
+              "value": "more-actions"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "button",
+              "totalCount": 1,
+              "value": "More actions"
+            },
+            {
+              "css": "#more-actions",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#more-actions"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "more-actions",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {},
+          "text": "More actions",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797279100556,
+        "type": "hover",
+        "url": "http://localhost:4310/lightning/n/Interactions"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/n/Interactions"
+        },
+        "framePath": [],
+        "id": "38357cd7-3997-4230-b3b1-167dccf6e729",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Change Owner",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Change Owner",
+              "role": "menuitem",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "menuitem"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "button",
+              "totalCount": 1,
+              "value": "Change Owner"
+            },
+            {
+              "css": "#menu-wrap > div > button:nth-of-type(1)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#menu-wrap > div > button:nth-of-type(1)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "menuitem",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {},
+          "text": "Change Owner",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797279100729,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/n/Interactions"
+      },
+      {
+        "auto": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/n/Interactions"
+        },
+        "framePath": [],
+        "id": "e9f3a270-d106-4ed3-a879-ed0d80a93f5b",
+        "kind": "toast",
+        "lang": "en-US",
+        "selector": ".slds-notify_toast",
+        "target": null,
+        "text": "Change Owner started.",
+        "ts": 1797279100730,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/n/Interactions",
+        "variant": "info"
+      },
+      {
+        "files": [
+          {
+            "name": "quote.pdf",
+            "size": 2048
+          }
+        ],
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/n/Interactions"
+        },
+        "framePath": [],
+        "id": "bed1bb3a-5586-4bd4-aea5-3cee0fd644e9",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Attachment",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "css": "#att",
+              "matchCount": 1,
+              "score": 86,
+              "strategy": "id",
+              "totalCount": 1,
+              "value": "att"
+            },
+            {
+              "css": "input[name=\"attachment\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "attachment"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Attachment"
+            },
+            {
+              "css": "#att",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#att"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "att",
+          "inputType": "file",
+          "label": "Attachment",
+          "name": "attachment",
+          "placeholder": "",
+          "role": "",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797279100750,
+        "type": "upload",
+        "url": "http://localhost:4310/lightning/n/Interactions"
+      }
+    ],
+    "snapshots": [
+      {
+        "buttons": [
+          "More actions",
+          "Change Owner",
+          "Submit for Approval",
+          "Rename Acme Corp",
+          "✎"
+        ],
+        "context": {
+          "activeTab": "",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "",
+          "orgType": "Not Salesforce",
+          "pageType": "custom-tab",
+          "pathCurrent": "",
+          "pathStages": [],
+          "quickActions": [],
+          "recordId": "",
+          "recordName": "Interactions",
+          "relatedList": "",
+          "relatedLists": [
+            "Opportunity Products"
+          ],
+          "setupNode": "",
+          "tab": "Interactions",
+          "vfPage": ""
+        },
+        "durationMs": 1,
+        "fields": [
+          {
+            "apiName": "",
+            "label": "Attachment",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "C:\\fakepath\\quote.pdf"
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New Opportunity"
+          },
+          {
+            "href": "/apex/sbqq__sb",
+            "text": "Quote Line Editor"
+          },
+          {
+            "href": "/errors",
+            "text": "Errors page"
+          }
+        ],
+        "takenAt": 1797279100837,
+        "title": "Fixture CRM",
+        "url": "http://localhost:4310/lightning/n/Interactions"
+      }
+    ],
+    "warnings": [],
+    "dropped": 0,
+    "contextOverride": null,
+    "lineSnapshot": null,
+    "detectedProduct": "",
+    "story": {
+      "text": ""
+    },
+    "runningUser": {
+      "profile": "",
+      "permissionSets": "",
+      "role": ""
+    }
+  }
+}

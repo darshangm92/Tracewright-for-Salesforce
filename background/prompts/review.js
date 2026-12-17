@@ -2,6 +2,7 @@
 // Plan assumption 7: the judge gets the cases, the recorded steps and the snapshot fields (to judge grounding), the
 // story criteria and the required fields, but not the prompt packs or the team's custom prompt.
 import { formatSteps, formatContext } from './testcases.js';
+import { persona } from './persona.js';
 
 /** Appendix B.3 the rubric, one line per score. */
 export const RUBRIC = [
@@ -27,14 +28,15 @@ export function formatCasesForReview(cases) {
 /**
  * GEN-09 Build the review messages.
  * @param {{cases:object[], events?:object[], snapshotFields?:object[], context?:object|null,
- *          criteria?:{id:string, text:string}[], requiredFields?:string[], language?:string}} input
+ *          criteria?:{id:string, text:string}[], requiredFields?:string[], language?:string,
+ *          hints?:{id:string, names:string[]}[]}} input `hints` (GRD-03): names code did not find in the evidence
  */
 export function buildReviewPrompt(input) {
   const ids = input.cases.map((c) => c.id);
   const lang = input.language || 'US English';
   const system = [
     '# Persona',
-    'You are a strict reviewer of manual test cases for Salesforce (Lightning, Sales Cloud, Service Cloud, CPQ, Revenue Cloud). You did not write these cases. Judge them; do not rewrite the suite.',
+    persona('review'), // PRM-01
     '',
     '# Rubric (Appendix B.3)',
     'Score every case from 1 (poor) to 5 (excellent) on each of:',
@@ -72,6 +74,13 @@ export function buildReviewPrompt(input) {
   }
   const req = input.requiredFields || [];
   user.push('## Required fields', req.length ? req.map((r) => `- ${r}`).join('\n') : 'None known.', '');
+  // GRD-03 Only when there are hints, so every other review message stays the same.
+  const hints = input.hints || [];
+  if (hints.length) {
+    user.push('## Names not seen in the recording or metadata', 'Found by comparing texts. They are hints, not errors: judge each one under grounding.');
+    for (const x of hints) user.push(`- ${x.id}: ${x.names.map((n) => `"${n}"`).join(', ')}`);
+    user.push('');
+  }
   user.push(`## Test cases to review (${ids.length})`, formatCasesForReview(input.cases), '');
   user.push(`Review ${ids.join(', ')} as one JSON object.`);
   return { system, user: user.join('\n') };

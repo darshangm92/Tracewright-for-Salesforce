@@ -1,11 +1,12 @@
 // TOOL-01 data setup prompt (owner decision 40: the model proposes logical records; code validates them and writes the
 // tree files and Apex). Pure, golden-tested.
+import { persona } from './persona.js';
 
-export const DATA_PROMPT_VERSION = 1;
+/** Decision 78 (H): 2 since the shared persona (PRM-01). */
+export const DATA_PROMPT_VERSION = 2;
 
 const SYSTEM = [
-  'You are a senior Salesforce QA engineer planning the test data that must exist before a set of manual test cases can run.',
-  'You propose logical records only. The tool validates them against the org metadata and writes the sf data tree files, the setup Apex and the cleanup Apex itself. Never write Apex, SOQL, file contents or record ids.',
+  persona('datasetup'), // PRM-01
   'Rules:',
   '- Propose the smallest set of records the cases\' preconditions and data setup need. Usually the parent records the recording opened or chose (an Account for an Opportunity, for example). Records the tester creates in the recorded flow are what the test does: do not pre-create them unless a case needs them to exist already.',
   '- Only the objects listed under "Objects with metadata", and only their listed fields. Never Id, OwnerId, RecordTypeId or system fields.',

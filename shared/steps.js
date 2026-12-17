@@ -90,7 +90,8 @@ export function describeFiles(files) {
   return `${list.length} file${list.length > 1 ? 's' : ''} (${shown}${list.length > 3 ? `, +${list.length - 3} more` : ''})`;
 }
 
-function formatSize(n) {
+/** A file size as people read it. */
+export function formatSize(n) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;

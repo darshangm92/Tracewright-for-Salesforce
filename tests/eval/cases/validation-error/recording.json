@@ -1,0 +1,735 @@
+{
+  "format": "tracewright-recording",
+  "version": 1,
+  "exportedAt": "2026-12-15T00:00:00.000Z",
+  "valuesMasked": false,
+  "recording": {
+    "id": "4b83d290-eb83-4f2c-812e-068a702fc709",
+    "name": "Required field error, then a successful save",
+    "tags": [
+      "eval"
+    ],
+    "org": {
+      "host": "localhost",
+      "orgType": "Not Salesforce",
+      "overridden": false
+    },
+    "lang": "en-US",
+    "startedAt": 1797278967149,
+    "stoppedAt": 1797278969392,
+    "events": [
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "",
+        "id": "40add091-c60b-420d-a14d-06c41e07d9a4",
+        "target": null,
+        "ts": 1797278967149,
+        "type": "navigate",
+        "url": "http://localhost:4310/lightning/o/Opportunity/list"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/list"
+        },
+        "framePath": [],
+        "id": "c82bd65c-8054-43d8-91ad-7a2f7f20e6d3",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "New",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "New",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "button"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "a",
+              "totalCount": 1,
+              "value": "New"
+            },
+            {
+              "css": "#app > div > a",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#app > div > a"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "a",
+          "testAttributes": {},
+          "text": "New",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278967342,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/list"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "http://localhost:4310/lightning/o/Opportunity/list",
+        "id": "23074009-43d7-4aac-8c5a-77eeb132cc85",
+        "target": null,
+        "ts": 1797278967361,
+        "type": "navigate",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "auto": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "8437200c-4d1f-415d-a74c-4267c9551a42",
+        "kind": "modal",
+        "lang": "en-US",
+        "selector": "[role=\"dialog\"]:not(#auraError)",
+        "target": null,
+        "title": "New Opportunity",
+        "ts": 1797278967382,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "7502c36c-9100-406d-99ea-da5b1662945a",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Save",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Save",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 2,
+              "value": "button"
+            },
+            {
+              "attr": "data-testid",
+              "css": "[data-testid=\"save-opportunity\"]",
+              "matchCount": 1,
+              "score": 90,
+              "strategy": "testid",
+              "totalCount": 1,
+              "value": "save-opportunity"
+            },
+            {
+              "css": "button[name=\"SaveEdit\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 2,
+              "value": "SaveEdit"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "button",
+              "totalCount": 2,
+              "value": "Save"
+            },
+            {
+              "css": "#app > section > footer:nth-of-type(1) > button:nth-of-type(3)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#app > section > footer:nth-of-type(1) > button:nth-of-type(3)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "SaveEdit",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {
+            "data-testid": "save-opportunity"
+          },
+          "text": "Save",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278967442,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "auto": true,
+        "durationMs": 502,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "d44a4a7c-9275-4fd7-96ed-01ef50b24c35",
+        "kind": "spinner",
+        "lang": "en-US",
+        "selector": "lightning-spinner",
+        "target": null,
+        "ts": 1797278967443,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "auto": true,
+        "field": "Opportunity Name",
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "fa1cd072-102a-4596-b225-a733e49a848d",
+        "kind": "fieldError",
+        "lang": "en-US",
+        "selector": ".slds-has-error .slds-form-element__help",
+        "target": null,
+        "text": "Complete this field.",
+        "ts": 1797278967947,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "auto": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "4b82bd78-0ec1-4260-998e-9186580a22d3",
+        "kind": "errorSummary",
+        "lang": "en-US",
+        "selector": ".pageLevelErrors",
+        "target": null,
+        "text": "We hit a snag. Review the errors on this page.",
+        "ts": 1797278967947,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "2a83477a-1f79-49a2-a17b-1fd60f9f9d0a",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Opportunity Name",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Opportunity Name",
+              "role": "textbox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "textbox"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Opportunity Name"
+            },
+            {
+              "css": "#f-name > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#f-name > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "text",
+          "label": "Opportunity Name",
+          "name": "",
+          "placeholder": "",
+          "role": "textbox",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278968395,
+        "type": "change",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new",
+        "value": "Observed Opp"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "60127868-3d54-4fb4-b35c-e0721cc98753",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Save",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Save",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 2,
+              "value": "button"
+            },
+            {
+              "attr": "data-testid",
+              "css": "[data-testid=\"save-opportunity\"]",
+              "matchCount": 1,
+              "score": 90,
+              "strategy": "testid",
+              "totalCount": 1,
+              "value": "save-opportunity"
+            },
+            {
+              "css": "button[name=\"SaveEdit\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 2,
+              "value": "SaveEdit"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "button",
+              "totalCount": 2,
+              "value": "Save"
+            },
+            {
+              "css": "#app > section > footer:nth-of-type(1) > button:nth-of-type(3)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#app > section > footer:nth-of-type(1) > button:nth-of-type(3)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "SaveEdit",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {
+            "data-testid": "save-opportunity"
+          },
+          "text": "Save",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797278968441,
+        "type": "click",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "auto": true,
+        "durationMs": 507,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/o/Opportunity/new"
+        },
+        "framePath": [],
+        "id": "033befe2-f7c8-4c11-a2dd-de358b39e0f6",
+        "kind": "spinner",
+        "lang": "en-US",
+        "selector": "lightning-spinner",
+        "target": null,
+        "ts": 1797278968442,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "http://localhost:4310/lightning/o/Opportunity/new",
+        "id": "e89c6b24-0464-43dc-a311-1807b3d40685",
+        "target": null,
+        "ts": 1797278968968,
+        "type": "navigate",
+        "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view"
+      },
+      {
+        "auto": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view"
+        },
+        "framePath": [],
+        "id": "61b01668-68fd-4242-8a20-61aaeaaaa7fe",
+        "kind": "toast",
+        "lang": "en-US",
+        "selector": ".slds-notify_toast",
+        "target": null,
+        "text": "Opportunity \"Observed Opp\" was created.",
+        "ts": 1797278968962,
+        "type": "observe",
+        "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view",
+        "variant": "success"
+      }
+    ],
+    "snapshots": [
+      {
+        "buttons": [
+          "📅",
+          "Stage",
+          "Cancel",
+          "Save & New",
+          "Save",
+          "Clear note"
+        ],
+        "context": {
+          "activeTab": "",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "Opportunity",
+          "orgType": "Not Salesforce",
+          "pageType": "new-record",
+          "pathCurrent": "",
+          "pathStages": [],
+          "quickActions": [],
+          "recordId": "",
+          "recordName": "",
+          "relatedList": "",
+          "relatedLists": [],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": ""
+        },
+        "durationMs": 3,
+        "fields": [
+          {
+            "apiName": "",
+            "label": "Opportunity Name",
+            "object": "",
+            "readOnly": false,
+            "required": true,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Account Name",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Close Date",
+            "object": "",
+            "readOnly": false,
+            "required": true,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Description",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Contact Email",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Partner Portal Password",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "<MASKED>"
+          },
+          {
+            "apiName": "",
+            "label": "Private",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "unchecked"
+          },
+          {
+            "apiName": "",
+            "label": "Lead Source",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": "--None--"
+          },
+          {
+            "apiName": "",
+            "label": "Amount",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "",
+            "label": "Private Note",
+            "object": "",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New Opportunity"
+          },
+          {
+            "href": "/apex/sbqq__sb",
+            "text": "Quote Line Editor"
+          },
+          {
+            "href": "/errors",
+            "text": "Errors page"
+          }
+        ],
+        "takenAt": 1797278968211,
+        "title": "Fixture CRM",
+        "url": "http://localhost:4310/lightning/o/Opportunity/new"
+      },
+      {
+        "buttons": [
+          "Edit",
+          "Clone",
+          "Delete",
+          "Mark Stage as Complete",
+          "✎",
+          "New"
+        ],
+        "context": {
+          "activeTab": "Details",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "006",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "Opportunity",
+          "orgType": "Not Salesforce",
+          "pageType": "record-view",
+          "pathCurrent": "",
+          "pathStages": [
+            "Prospecting",
+            "Qualification",
+            "Needs Analysis",
+            "Proposal",
+            "Closed Won"
+          ],
+          "quickActions": [
+            "Edit",
+            "Clone",
+            "Delete"
+          ],
+          "recordId": "006Hn00000XyZ12IAB",
+          "recordName": "Observed Opp",
+          "relatedList": "",
+          "relatedLists": [
+            "Contact Roles",
+            "Quotes"
+          ],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": ""
+        },
+        "durationMs": 2,
+        "fields": [
+          {
+            "apiName": "Name",
+            "label": "Opportunity Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": "Observed Opp"
+          },
+          {
+            "apiName": "AccountId",
+            "label": "Account Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "Amount",
+            "label": "Amount",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "CloseDate",
+            "label": "Close Date",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": ""
+          },
+          {
+            "apiName": "StageName",
+            "label": "Stage",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": "--None--"
+          },
+          {
+            "apiName": "Probability",
+            "label": "Probability (%)",
+            "object": "Opportunity",
+            "readOnly": true,
+            "required": false,
+            "value": "10"
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New Opportunity"
+          },
+          {
+            "href": "/apex/sbqq__sb",
+            "text": "Quote Line Editor"
+          },
+          {
+            "href": "/errors",
+            "text": "Errors page"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000XyZ12IAB/view",
+            "text": "Details"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000XyZ12IAB/view",
+            "text": "Related"
+          }
+        ],
+        "takenAt": 1797278969384,
+        "title": "Fixture CRM",
+        "url": "http://localhost:4310/lightning/r/Opportunity/006Hn00000XyZ12IAB/view"
+      }
+    ],
+    "warnings": [],
+    "dropped": 0,
+    "contextOverride": null,
+    "lineSnapshot": null,
+    "detectedProduct": "",
+    "story": {
+      "text": "As a sales rep I want to be told when a required field is empty.\nAC1: Saving without an opportunity name shows \"Complete this field.\" on the field.\nAC2: After the name is entered the opportunity saves."
+    },
+    "runningUser": {
+      "profile": "",
+      "permissionSets": "",
+      "role": ""
+    }
+  }
+}

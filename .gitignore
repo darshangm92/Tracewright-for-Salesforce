@@ -4,10 +4,13 @@
 node_modules/
 test-results/
 playwright-report/
+# EVAL-01 evaluation results (decision 73): local only
+eval-results/
 .claude/
 
 # Working documents: kept locally, not published
 CLAUDE.md
+AGENTS.md
 PROGRESS.md
 SPEC.md
 docs/**/*.md

@@ -91,7 +91,8 @@ No build step is needed. `npm install` is only for the developer tests.
    duplicate, delete or add cases, and undo the last change. **Regenerate with AI** rewrites one case from a note and
    shows both versions side by side before anything changes. **Review suite** has a second model score every case
    (clarity, atomicity, executability, expected result, grounding) and the suite (duplicates, coverage gaps,
-   required fields without a negative case); **Apply fix** sends a suggestion back through Regenerate. A model never reviews its own output: the model that
+   required fields without a negative case); a case that quotes a name the recording, the imported metadata and the
+   criteria do not show says so on its card, as a hint and not as an error. **Apply fix** sends a suggestion back through Regenerate. A model never reviews its own output: the model that
    generated the cases is not offered as reviewer, and choosing it in Settings is refused (owner decision 55). Download CSV,
    TXT or Markdown (with review scores), or copy Markdown or text. **Run history** keeps the last 20 runs with every
    change: open, rename, delete or compare two runs. The original model output of a run stays available.
@@ -101,6 +102,14 @@ No build step is needed. `npm install` is only for the developer tests.
    only after it matches exactly one visible element on the right page. **Download all as .zip** saves every file of
    the run (spec, page classes, data files) in the folders their paths name, with the values shown (masked or
    original) and a `README.txt` listing the gaps, code checks and assumptions. Data files keep exact values.
+   **Validation status** shows six checks that do not stand in for each other: response format, evidence grounding,
+   locator verification, source syntax, compilation and runtime, each accepted, recovered, unverified or blocked.
+   Tracewright compiles and runs nothing, so it never calls a script ready to run; do that in your own project. A script
+   is blocked when it holds the ID of a record that was created while recording (a new run creates another one), runs a
+   placeholder such as `<MISSING>` as if it were a locator or a value, needs a library the chosen framework does not
+   bring, or was escaped twice by the model. **Locators by class** tells made-up locators from those the model honestly
+   reported as missing. Such a file is kept as the model wrote
+   it; when there is one safe way to read it, a recovered copy is offered beside it, named as one no parser has checked.
 7. **Budget (Settings):** a per-run and a monthly cap in USD, and whether going over asks you or blocks the run. They
    cover every model call.
 8. **Tools:** **Bug report** turns a range of steps, its errors and screenshots, and your description into a report; the
@@ -214,8 +223,8 @@ cases generated so far. **Preview what will be sent** shows each request exactly
   data-driven rules is sent.
 
 **Review suite** (Results tab) sends the cases (masked, as stored), the Salesforce context, the acceptance criteria,
-the recorded steps and the field list of the latest snapshot (when the run's recording is open), and the names of
-required fields. Prompt packs and team instructions are not sent. It goes to the review model (Settings > Advanced).
+the recorded steps and the field list of the latest snapshot (when the run's recording is open), the names of
+required fields, and the names quoted in the cases that Tracewright did not find in any of these. Prompt packs and team instructions are not sent. It goes to the review model (Settings > Advanced).
 
 **Regenerate with AI** and **Apply fix** send the case, your note (masked) and, for Apply fix, the review's findings,
 plus the same context as Generate.
@@ -250,7 +259,9 @@ the name of the model that wrote it) to the judge model with the same request as
 - **Mask all typed values** on the Record tab does the same for every typed value.
 - Before sending, emails, phone numbers, payment card numbers (Luhn-checked), SSN-like numbers, IBANs, Salesforce
   session ids and `sid=` URL parameters are replaced with placeholders such as `<EMAIL_1>`. The same value always
-  gets the same placeholder. Record ids are not masked. Team instructions, an Advanced system prompt and a
+  gets the same placeholder. Record ids are not masked, with one exception: the id of a record that the recorded steps
+  created is replaced by a name such as `<NEW_OPPORTUNITY_ID_1>` in every request, because each run creates another record.
+  The recording keeps the real id, and a generated script that uses such a name as a value is marked as blocked. Team instructions, an Advanced system prompt and a
   reference script are masked the same way. Script generation continues the placeholders of the test case run, so
   `<EMAIL_1>` means the same value in cases and scripts.
 - The placeholder-to-value table stays in this browser with the results. It is used to show real values in the
@@ -351,6 +362,13 @@ Node 20 or later is used only for tooling and tests. The extension has no runtim
 | `npm run fixtures` | Serves the Lightning-like test pages on `http://localhost:4310` (second origin on 4311) |
 | `npm run e2e` | Playwright tests with the unpacked extension in Chromium and a mock Groq server |
 | `npm run icons` | Regenerates `icons/*.png` |
+| `npm run eval` | Runs the benchmark recordings in `tests/eval/cases/` through the real pipeline with a deterministic mock model |
+| `npm run eval:live -- --provider groq --model <id>` | The same with a real model; the key is read only from `TW_EVAL_<PROVIDER>_KEY`; results stay in `eval-results/` (git-ignored) |
+| `npm run eval:compare`, `eval:replay`, `eval:diagnose`, `eval:capacity` | Compare results, score kept answers again, explain findings, show token use and output limits; none of them calls a provider |
+| `npm run eval:dom -- <result.json> --out <new.json>` | Replays the benchmark journeys on the fixture pages and checks the locators of kept answers in a real browser, with the extension's verifier and with the script's own rules; no provider call, no generated code is run |
+| `npm run eval:locators -- <result.json> --out <new.json>` | Compares the locators a kept answer lists with the locators its code really uses; reads text only, no generated code is run |
+| `npm run eval:live:traced -- <same options>` | A live run that also records the latency and token counts of every request, never the key, prompts or answers |
+| `npm run eval:providers -- --run "A=a.json" --run "B=b.json"` | One scorecard over results of different providers; no provider call |
 | `npm run guide:shots` | Retakes the user guide screenshots in `docs/guide/img/` (example journey on the fixture pages, with an example model server) |
 | `npm run guide:pdf` | Rebuilds `Tracewright-AI-Guide.pdf` from `docs/guide/index.html` |
 

@@ -3,6 +3,7 @@ import { MAX_EVENTS_FOR_GENERATION, CUSTOM_PROMPT_MAX, ADVANCED_PROMPT_MAX, PROM
 import { computeDistribution } from '../../shared/distribution.js';
 import { describeEvent, locatorText, placeText } from '../../shared/steps.js';
 import { formatId } from '../../shared/testcases.js';
+import { persona } from './persona.js';
 
 const TYPE_HINTS = {
   Functional: 'the recorded happy path and its main variations',
@@ -161,7 +162,7 @@ export function buildTestCasePrompt(input) {
 
   const builtInSystem = [
     '# Persona',
-    'You are a senior Salesforce QA engineer with more than 10 years of experience testing Lightning Experience, Sales Cloud, Service Cloud, Salesforce CPQ and Revenue Cloud.',
+    persona('testcases'), // PRM-01
     '',
     '# Instruction',
     'Derive manual test cases from the recorded user journey, the page snapshot, the Salesforce context and any rules given in the user message.',

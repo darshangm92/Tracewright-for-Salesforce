@@ -16,6 +16,7 @@ import { exportFilename } from '../../shared/exporters/filenames.js';
 import { testCasesToGherkin, gherkinToText } from '../../shared/exporters/gherkin.js';
 import { rtmToCsv, rtmToMarkdown } from '../../shared/exporters/rtm.js';
 import { traceability, parseStory } from '../../shared/criteria.js';
+import { groundCases, caseHintText } from '../../shared/case-grounding.js';
 import { formatUsd, unpricedNote } from '../../background/llm/usage.js';
 import { buildGenerationRequest, uncoveredFocus } from '../../background/generate-input.js';
 import { buildRegenerateRequest } from '../../background/quality-input.js';
@@ -59,6 +60,8 @@ export function update(changed) {
     const running = jobRunning() || !!keyBlock([runModel()]);
     if (running !== lastBlocked) { lastBlocked = running; renderList(); }
   }
+  // GRD-03 Another recording or new metadata changes what the cases can be compared with.
+  if ((changed.has('recording') || changed.has('metadata')) && results() && els.list && hintKey() !== hintsFor) renderList();
 }
 let lastBlocked = null;
 
@@ -492,6 +495,7 @@ function renderList() {
       },
     },
   });
+  readHints();
   const cards = visible.map((c) => card(c, sel));
   setChildren(els.list,
     h('div', { class: 'row spread', style: 'margin-bottom:8px' },
@@ -504,6 +508,20 @@ function renderList() {
 function selHintText(sel) {
   const r = results();
   return `${[...sel].filter((x) => r.testCases.some((c) => c.id === x)).length} selected for automation and export`;
+}
+
+/**
+ * GRD-03 The names hint per case id, against the run's own recording; empty when that is not open, because then nothing
+ * can be compared.
+ */
+let nameHints = new Map();
+let hintsFor = '';
+const hintKey = () => JSON.stringify([state.recording && state.recording.id, state.metadata.length, results() && results().recordingId]);
+function readHints() {
+  const rec = state.recording;
+  const r = results();
+  hintsFor = hintKey();
+  nameHints = new Map(rec && rec.id && rec.id === r.recordingId ? groundCases(r.testCases, rec, state.metadata, criteria()).map((x) => [x.id, unmask(caseHintText(x))]) : []);
 }
 
 function card(c, sel) {
@@ -529,6 +547,7 @@ function card(c, sel) {
     },
   });
   const stored = results().testCases.find((x) => x.id === c.id);
+  const hint = nameHints.get(c.id);
   return h('article', { class: 'case', role: 'listitem', 'aria-label': `${c.id} ${c.title}` },
     h('div', { class: 'case-head' },
       h('span', { class: 'check' }, check),
@@ -536,6 +555,7 @@ function card(c, sel) {
       // GEN-09 score badge (number in text, never color alone).
       stored ? scoreBadge(results().review, stored) : null,
       h('span', { class: `prio prio-${c.priority}`, text: c.priority })),
+    hint ? h('p', { class: 'hint case-hint', text: hint }) : null,
     open ? (isEditing(c.id)
       ? h('div', { class: 'case-body', id: bodyId }, caseEditor(c, { criterionIds: criteria().map((x) => x.id), onDone: () => { renderList(); focusToggle(c.id); } }))
       : caseBody(c, bodyId, stored)) : null);

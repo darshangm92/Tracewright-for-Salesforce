@@ -1,0 +1,9 @@
+{
+  "description": "CPQ Quote Line Editor (native shadow DOM inside a frame): quantity edit on the row of product WID-200, Calculate, Quick Save.",
+  "framework": "playwright",
+  "language": "TypeScript",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": [{ "id": "positional", "pattern": ":nth-(child|of-type)|data-index", "why": "Rows are found by their product code, never by position (decision 7)." }]
+}

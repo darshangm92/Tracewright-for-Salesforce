@@ -1,0 +1,9 @@
+{
+  "description": "Two assert-mode checks (value equals on a field, text equals on Save) before saving; Selenium uses structural CSS for the name field.",
+  "framework": "selenium",
+  "language": "Java",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": [{ "id": "new-record-id", "pattern": "006Hn00000XyZ12IAB", "why": "The id of a record the test creates changes on every run; wait for the record page path instead." }]
+}

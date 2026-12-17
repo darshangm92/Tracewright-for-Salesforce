@@ -27,7 +27,7 @@ async function useMockGroq(panel, sw) {
 }
 
 /** Dev mode, the mock base URL and a fake key; record a short flow; generate 6 cases. */
-async function recordAndGenerate(context, sw, extensionId, consoleErrors) {
+async function recordAndGenerate(context, sw, extensionId, consoleErrors, until) {
   await mockReset();
   const { page, tabId } = await openFixture(context, sw, '/lightning/o/Opportunity/new');
   const panel = await openPanel(context, extensionId, tabId, consoleErrors);
@@ -41,7 +41,7 @@ async function recordAndGenerate(context, sw, extensionId, consoleErrors) {
   await page.getByLabel('Contact Email').fill('jane.doe@example.com');
   await page.getByLabel('Contact Email').press('Tab');
   await page.getByTestId('save-opportunity').click();
-  await waitForStorage(sw, 'recording', (r) => r.events.some((e) => e.type === 'click'));
+  await waitForStorage(sw, 'recording', until || ((r) => r.events.some((e) => e.type === 'click')));
   await panel.bringToFront();
   await stopRecording(panel, sw);
 
@@ -64,6 +64,106 @@ async function generateFor(panel, sw, fw, lang) {
   await tab.getByRole('button', { name: `Generate ${label} ${lang}` }).click();
   return waitForStorage(sw, 'automation', (a) => a && a.framework === fw && a.language === lang && a.createdAt > before, 20_000);
 }
+
+test('decision 91 one malformed locator entry does not cost the user the scripts: the rest is kept, checked and flagged', async ({ context, sw, extensionId, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const { panel } = await recordAndGenerate(context, sw, extensionId, consoleErrors);
+  const tab = panel.locator('#panel-automation');
+  await panel.getByRole('tab', { name: /Results/ }).click();
+  await panel.getByLabel('Select TC-001 for automation').check();
+  await panel.getByRole('tab', { name: 'Automation' }).click();
+  await mockNext(['strayLocator']);
+  const run = await generateFor(panel, sw, 'playwright', 'TypeScript');
+  expect(run.files.map((f) => f.name)).toEqual(['opportunity.spec.ts']);
+  expect(run.locators.map((l) => l.id)).toEqual(['L1', 'L2', 'L3']);
+  expect(run.locatorReport).toMatchObject({ generated: 4, accepted: 3, dropped: 1, problems: [{ index: 2, errors: ['$: expected object, got string'] }] });
+  expect(run.validity).toMatchObject({ raw: false, recovered: true });
+  await expect(tab.getByText('Grounding: 2 of 3 locators from the recording.')).toBeVisible();
+  await expect(tab.getByText(/1 of 4 structured locator\(s\) did not match the format/)).toBeVisible();
+  await expect(tab.getByRole('region', { name: 'opportunity.spec.ts' }).getByText('may use rejected locator #2', { exact: false })).toBeVisible();
+});
+
+test('decisions 106 and 107: an XPath with a null name is kept; a placeholder that code runs blocks the script, one in a comment does not', async ({ context, sw, extensionId, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const { panel } = await recordAndGenerate(context, sw, extensionId, consoleErrors, (r) => r.events.length > 0);
+  const tab = panel.locator('#panel-automation');
+  await panel.getByRole('tab', { name: /Results/ }).click();
+  await panel.getByLabel('Select TC-001 for automation').check();
+  await panel.getByRole('tab', { name: 'Automation' }).click();
+  await mockNext(['placeholderLocator']);
+  const run = await generateFor(panel, sw, 'playwright', 'TypeScript');
+  expect(run.locators.map((l) => l.id)).toEqual(['L1', 'L2', 'L3', 'L8', 'L9', 'L10']);
+  expect(run.locatorReport).toMatchObject({ malformed: 2, recovered: 2, dropped: 0 });
+  expect(run.files[0].placeholderUses).toMatchObject([{ value: '/* TODO: Amount locator */', use: 'selector' }]);
+  const status = tab.getByRole('group', { name: 'Validation status' });
+  await expect(status.getByText(/^Blocked: do not run/)).toBeVisible();
+  await expect(status.getByText(/"\/\* TODO: Amount locator \*\/" only says that something is missing\..*Record a step on this element/)).toBeVisible();
+  await expect(tab.getByRole('region', { name: 'opportunity.spec.ts' }).getByText('needs correction')).toBeVisible();
+  await tab.getByText('Locators by class (diagnostic)').click();
+  await expect(tab.getByText('Placeholder used by code that runs: 1 (L8)')).toBeVisible();
+  await expect(tab.getByText('Reported as missing (placeholder, not used by code that runs): 1 (L9)')).toBeVisible();
+  await expect(tab.getByText(/^Concrete locators from the recording: \d of 4\./)).toBeVisible();
+});
+
+/** The ID of the Opportunity the fixture made while recording. */
+async function createdId(sw) {
+  const r = await waitForStorage(sw, 'recording', (x) => x.events.length);
+  return /\/lightning\/r\/Opportunity\/([a-zA-Z0-9]{15,18})\/view/.exec(r.events.map((e) => e.url).join('\n'))[1];
+}
+
+test('decisions 100 and 104: the ID of the created record never leaves the computer; the recording keeps it; a copied reference is blocked', async ({ context, sw, extensionId, consoleErrors, servers }) => {
+  test.setTimeout(90_000);
+  const { panel } = await recordAndGenerate(context, sw, extensionId, consoleErrors, (r) => r.events.some((e) => e.type === 'navigate' && /\/lightning\/r\/Opportunity\//.test(e.url)));
+  const id = await createdId(sw);
+  const tab = panel.locator('#panel-automation');
+  await panel.getByRole('tab', { name: /Results/ }).click();
+  await panel.getByLabel('Select TC-001 for automation').check();
+  await panel.getByRole('tab', { name: 'Automation' }).click();
+  await mockNext(['recordRef']);
+  const run = await generateFor(panel, sw, 'playwright', 'TypeScript');
+  // Everything the extension sent since the recording started, as it went over the wire.
+  expect(servers.groq.requests.length).toBeGreaterThanOrEqual(2);
+  for (const body of servers.groq.requests) {
+    expect(JSON.stringify(body).toLowerCase()).not.toContain(id.slice(0, 15).toLowerCase());
+    expect(body.messages[1].content).toContain('Navigate to /lightning/r/Opportunity/<NEW_OPPORTUNITY_ID_1>/view');
+  }
+  const kept = await waitForStorage(sw, 'recording', (x) => x.events.length);
+  expect(JSON.stringify(kept)).toContain(`/lightning/r/Opportunity/${id}/view`);
+  expect(run.files[0].recordIds).toMatchObject([{ id: '<NEW_OPPORTUNITY_ID_1>', use: 'navigation', object: 'Opportunity', reference: true }]);
+  const status = tab.getByRole('group', { name: 'Validation status' });
+  await expect(status).toContainText('Blocked: do not run these scripts');
+  await expect(status.getByRole('listitem').filter({ hasText: /is only a name for the ID of the Opportunity record created while recording, not a value/ })).toHaveCount(1);
+});
+
+test('decisions 96 and 97: an escaped file stays blocked with a copy to look at; a hardcoded record ID needs correction', async ({ context, sw, extensionId, consoleErrors }) => {
+  test.setTimeout(90_000);
+  const { panel } = await recordAndGenerate(context, sw, extensionId, consoleErrors, (r) => r.events.some((e) => e.type === 'navigate' && /\/lightning\/r\/Opportunity\//.test(e.url)));
+  const tab = panel.locator('#panel-automation');
+  await panel.getByRole('tab', { name: /Results/ }).click();
+  await panel.getByLabel('Select TC-001 for automation').check();
+  await panel.getByRole('tab', { name: 'Automation' }).click();
+  const id = await createdId(sw);
+  await mockNext(['escapedRecordId'], undefined, id);
+  const run = await generateFor(panel, sw, 'playwright', 'TypeScript');
+  expect(run.files[0]).toMatchObject({ doubleEscaped: true, recovery: { status: 'candidate', encoding: 'line-breaks' }, recordIds: [{ use: 'navigation', object: 'Opportunity' }] });
+  const file = tab.getByRole('region', { name: 'opportunity.spec.ts' });
+  await expect(file.getByText('blocked', { exact: true })).toBeVisible();
+  await expect(file.getByText('needs correction', { exact: true })).toBeVisible();
+  const status = tab.getByRole('group', { name: 'Validation status' });
+  await expect(status).toContainText('Blocked: do not run these scripts');
+  await expect(status.getByRole('listitem').filter({ hasText: /\(navigation\): hardcoded ID \w{18} of the Opportunity record that was created while recording/ })).toHaveCount(1);
+  await expect(status.getByRole('definition').nth(3)).toHaveText('blocked 1 file cannot run');
+  if (process.env.TW_SHOT) { await panel.setViewportSize({ width: 360, height: 900 }); await status.scrollIntoViewIfNeeded(); await panel.screenshot({ path: process.env.TW_SHOT }); }
+  // The original is shown first; the copy only when asked for, and it says that nothing checked it.
+  const code = file.locator('pre');
+  await expect(code).toContainText("import { test } from '@playwright/test';\\n");
+  await file.getByRole('button', { name: 'Show recovered copy of opportunity.spec.ts' }).click();
+  await expect(code).not.toContainText('\\n');
+  await expect(code).toContainText('page.locator("[data-testid=\\"save-opp\\"]")');
+  await expect(file.getByText('Shown: the recovered copy. Its syntax was not checked here.')).toBeVisible();
+  const [download] = await Promise.all([panel.waitForEvent('download'), file.getByRole('button', { name: 'Download opportunity.spec.ts', exact: true }).click()]);
+  expect(await readFile(await download.path(), 'utf8')).toBe(run.files[0].content);
+});
 
 test('AUTO-01 AUTO-07 AUTO-09 AUTO-10 decision 16 one script per framework and language, with gaps, downloads and value modes', async ({ context, sw, extensionId, consoleErrors, servers }) => {
   test.setTimeout(120_000);
@@ -96,7 +196,11 @@ test('AUTO-01 AUTO-07 AUTO-09 AUTO-10 decision 16 one script per framework and l
     expect(run.files.map((f) => f.name), `${fw} ${lang}`).toEqual([name]);
     expect(run.caseIds).toEqual(['TC-001', 'TC-002']);
     expect(run.missingCases).toEqual([]);
-    expect(run.gaps).toEqual(['The Stage picklist values were not recorded']);
+    // GRD-02 / decision 72: only the Playwright TypeScript answer holds the mock's invented L2; it becomes a gap.
+    const invented = fw === 'playwright' && lang === 'TypeScript';
+    expect(run.gaps).toEqual(['The Stage picklist values were not recorded', ...(invented ? ['Locator L2 is not in the recording: [data-testid="save-opp"]'] : [])]);
+    expect(run.grounding).toMatchObject({ ungrounded: invented ? 1 : 0, urlsUngrounded: 0 });
+    await expect(tab.getByText(invented ? 'Grounding: 2 of 3 locators from the recording.' : 'Grounding: 1 of 1 locator from the recording.')).toBeVisible();
     expect(Array.isArray(run.recordingGaps)).toBe(true); // AUTO-07 gaps known from the recording
     expect(run.files[0].content).toContain('TODO: The Stage picklist values were not recorded');
     await expect(tab.getByRole('heading', { name: `${fw === 'playwright' ? 'Playwright' : 'Selenium'} ${lang}: 1 file` })).toBeVisible();

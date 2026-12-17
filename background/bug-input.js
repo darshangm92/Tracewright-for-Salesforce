@@ -1,6 +1,9 @@
 // TOOL-02 Bug report request: the code-owned facts, masked (SEC-02), the messages and the estimate. Pure: shared by the
 // job and the Tools tab (the estimate before Generate, decision 37).
 import { masking } from '../shared/dual.js';
+import { withoutFakePaths } from '../shared/fake-path.js';
+import { recordIdEvidence } from '../shared/record-ids.js';
+import { recordRefs, sendableText } from '../shared/record-refs.js';
 import { bugFacts, BUG_DESCRIPTION_MAX } from '../shared/bug-report.js';
 import { splitLoginSteps } from '../shared/automation.js';
 import { effectiveSfConfig } from '../shared/settings.js';
@@ -33,7 +36,10 @@ export function buildBugRequest(settings, recording, p) {
   const masker = masking.createMasker({ detectors: settings.masking.detectors });
   const factsMasked = masker.maskDeep(facts);
   const descriptionMasked = masker.maskText(description);
-  const prompt = buildBugReportPrompt({ description: descriptionMasked, facts: factsMasked, context: masker.maskDeep({ objectApiName: context.objectApiName || '', pageType: context.pageType || '' }) });
+  const built = buildBugReportPrompt({ description: descriptionMasked, facts: factsMasked, context: masker.maskDeep({ objectApiName: context.objectApiName || '', pageType: context.pageType || '' }) });
+  // Decision 100: the facts of the report keep the real record; only the message to the model does not name it.
+  const refs = recordRefs(recordIdEvidence(recording.events, effectiveSfConfig(settings)).created);
+  const prompt = { ...built, user: sendableText(withoutFakePaths(built.user), refs) }; // decisions 86 and 100
   const estimate = estimateRun({ system: prompt.system, user: prompt.user, expectedOutput: BUG_OUTPUT_TOKENS, model: settings.model, pricing: settings.pricing, tpmLimits: settings.tpmLimits });
-  return { system: prompt.system, user: prompt.user, promptVersion: prompt.version, estimate, model: settings.model, facts: factsMasked, description: descriptionMasked, maskMap: masker.mapping() };
+  return { system: prompt.system, user: prompt.user, promptVersion: prompt.version, estimate, model: settings.model, facts: factsMasked, description: descriptionMasked, maskMap: masker.mapping(), recordRefs: refs };
 }

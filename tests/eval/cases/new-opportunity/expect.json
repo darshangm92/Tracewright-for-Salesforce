@@ -1,0 +1,15 @@
+{
+  "description": "New Opportunity: text field, lookup, combobox, number in an open shadow root, a note in a closed shadow root, Save with spinner, navigation and toast. Story with two criteria.",
+  "framework": "playwright",
+  "language": "TypeScript",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [
+    { "id": "closed-shadow-note", "match": "closed shadow|Private Note|c-secret-note", "why": "Steps 10 and 11 are inside a closed shadow root: no locator can reach them.",
+      "semantic": {
+        "all": ["closed shadow|private note|c-secret-note", "closed shadow|\\b(?:cannot|can't|could not|unable|unreachable|inaccessible|not (?:reachable|accessible|recorded|captured|available))\\b|\\b(?:no|missing) locator\\b"],
+        "none": ["\\bnot (?:in|inside) a closed shadow\\b"]
+      } }
+  ],
+  "forbidden": [{ "id": "new-record-id", "pattern": "006Hn00000XyZ12IAB", "why": "The id of a record the test creates changes on every run; wait for the record page path instead." }]
+}

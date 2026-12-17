@@ -1,5 +1,6 @@
 // GEN-08 / Appendix B.2 Single case regeneration prompt. Pure builder, snapshot-tested.
 // The case, the "what to change" note, the same context as generation; output one case in A.1 shape, same ID.
+import { persona } from './persona.js';
 
 /**
  * GEN-08 Build the regeneration messages.
@@ -13,7 +14,7 @@ export function buildRegeneratePrompt(input) {
   const criteria = input.criteria || [];
   const system = [
     '# Persona',
-    'You are a senior Salesforce QA engineer with more than 10 years of experience testing Lightning Experience, Sales Cloud, Service Cloud, Salesforce CPQ and Revenue Cloud.',
+    persona('regenerate'), // PRM-01
     '',
     '# Task',
     `Rewrite one test case, ${c.id}, following the change request in the user message. Change what the request asks for, and keep everything else as it is.`,

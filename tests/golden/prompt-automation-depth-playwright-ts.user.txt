@@ -49,6 +49,9 @@ Expected result: ok
 9. Note: Approval email arrives
    note: a tester note, not an action. Write it as a comment where it applies.
 
+## External files (not in the recording: only the name and size are known)
+- quote.pdf (2 KB), step 8: path from the environment variable UPLOAD_FILE_1.
+
 ## Reference script
 None. Use the default conventions.
 

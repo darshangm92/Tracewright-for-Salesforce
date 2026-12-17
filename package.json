@@ -12,7 +12,18 @@
     "e2e": "playwright test --config e2e/playwright.config.mjs",
     "icons": "node tools/make-icons.mjs",
     "guide:shots": "playwright test --config tools/guide/playwright.config.mjs",
-    "guide:pdf": "node tools/guide/build-pdf.mjs"
+    "guide:pdf": "node tools/guide/build-pdf.mjs",
+    "eval": "node tools/eval/run.mjs",
+    "eval:live": "node tools/eval/run.mjs --live",
+    "eval:live:traced": "node --import ./tools/eval/trace-fetch.mjs tools/eval/run.mjs --live",
+    "eval:providers": "node tools/eval/provider-report.mjs",
+    "eval:compare": "node tools/eval/compare.mjs",
+    "eval:diagnose": "node tools/eval/diagnose.mjs",
+    "eval:capacity": "node tools/eval/capacity-report.mjs",
+    "eval:replay": "node tools/eval/replay.mjs",
+    "eval:dom": "node tools/eval/dom/run.mjs",
+    "eval:locators": "node tools/eval/reconcile.mjs",
+    "eval:capture": "playwright test --config tools/eval/playwright.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

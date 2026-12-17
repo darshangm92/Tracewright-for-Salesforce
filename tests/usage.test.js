@@ -23,7 +23,7 @@ test('LLM-03 output caps: 65,536 for gpt-oss, 16,384 for qwen, fallback otherwis
 
 test('LLM-09 cost from the pricing table, unknown models have no price', () => {
   const p = priceFor('openai/gpt-oss-120b', DEFAULT_PRICING);
-  assert.equal(costUsd(1_000_000, 1_000_000, p), 0.75);
+  assert.equal(costUsd(1_000_000, 1_000_000, p), 1.04);
   assert.equal(priceFor('nope', DEFAULT_PRICING), null);
   assert.equal(costUsd(1, 1, null), null);
 });

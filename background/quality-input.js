@@ -2,9 +2,13 @@
 // jobs and the Results tab (reviewer line, budget estimates).
 import { REVIEW_TOKENS_BASE, REVIEW_TOKENS_PER_CASE, CHANGE_NOTE_MAX } from '../shared/constants.js';
 import { masking } from '../shared/dual.js';
+import { withoutFakePaths } from '../shared/fake-path.js';
 import { effectiveSfConfig } from '../shared/settings.js';
 import { splitLoginSteps } from '../shared/automation.js';
+import { recordIdEvidence } from '../shared/record-ids.js';
+import { recordRefs, sendableText } from '../shared/record-refs.js';
 import { isRequired } from '../shared/metadata.js';
+import { groundCases } from '../shared/case-grounding.js';
 import { buildReviewPrompt } from './prompts/review.js';
 import { buildRegeneratePrompt } from './prompts/regenerate.js';
 import { buildGenerationRequest, recordingObjects } from './generate-input.js';
@@ -19,6 +23,11 @@ export function caseForModel(c) {
 /** The recording a run came from, or null when the current recording is another one. */
 function sameRecording(results, recording) {
   return recording && results && recording.id && recording.id === results.recordingId ? recording : null;
+}
+
+/** Decision 100 The created records of a run: as stored with it, and as its recording shows them. */
+function refsOf(settings, results, recording) {
+  return recordRefs(results.createdRecords, recording ? recordIdEvidence(recording.events, effectiveSfConfig(settings)).created : []);
 }
 
 /**
@@ -59,10 +68,12 @@ export function buildReviewRequest(settings, results, recording, model, metadata
     criteria: (results.rtm && results.rtm.criteria) || [],
     requiredFields: rec ? requiredFieldLabels(rec, metadata) : [],
     language: results.options && results.options.language,
+    // GRD-03 compared with the run's own recording only; masked below with the rest of the message.
+    hints: groundCases(cases, rec, metadata || [], (results.rtm && results.rtm.criteria) || []),
   });
   // SEC-02: everything sent is masked; the run's placeholders are reused.
   const masker = masking.createMasker({ detectors: settings.masking.detectors, seed: results.maskMap || [] });
-  const user = masker.maskText(prompt.user);
+  const user = masker.maskText(sendableText(withoutFakePaths(prompt.user), refsOf(settings, results, rec))); // decisions 86 and 100
   const estimate = estimateRun({
     system: prompt.system, user, expectedOutput: REVIEW_TOKENS_BASE + REVIEW_TOKENS_PER_CASE * cases.length,
     model, pricing: settings.pricing, tpmLimits: settings.tpmLimits,
@@ -104,7 +115,7 @@ export function buildRegenerateRequest(settings, results, recording, caseId, not
     issues: extras.issues,
   });
   const masker = masking.createMasker({ detectors: settings.masking.detectors, seed: results.maskMap || [] });
-  const user = masker.maskText(prompt.user);
+  const user = masker.maskText(sendableText(withoutFakePaths(prompt.user), refsOf(settings, results, rec))); // decisions 86 and 100
   const model = results.model || settings.model;
   const estimate = estimateRun({
     system: prompt.system, user, expectedOutput: expectedOutputTokens(1, results.options && results.options.detail),

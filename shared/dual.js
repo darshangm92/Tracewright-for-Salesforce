@@ -6,6 +6,7 @@ import '../content/locators.js';
 import '../content/observe.js';
 import '../content/assert-ui.js';
 import '../content/interactions.js';
+import '../content/accname.js';
 import '../content/verifier.js';
 
 const TW = /** @type {any} */ (globalThis).TW;
@@ -17,4 +18,5 @@ export const locators = TW.locators;
 export const observe = TW.observe;
 export const assertUi = TW.assertUi;
 export const interactions = TW.interactions;
+export const accname = TW.accname;
 export const verifier = TW.verifier;

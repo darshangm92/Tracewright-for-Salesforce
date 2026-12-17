@@ -16,10 +16,14 @@
 // Modes: ok, truncated, invalidJson (repairable), garbage (not JSON at all), rateLimit (429 + retry-after),
 // tooLarge (413), unauthorized (401), serverError (500), stream (server-sent events; also used when the request
 // asks for stream: true), badFix (AUTO-08: a fix that does not match), badData (AUTO-04: a data file with an
-// invented value).
+// invented value), strayLocator (decision 91), escapedRecordId (decisions 96 and 97: the spec file's line breaks escaped
+// twice, with a record page in a page.goto; the ID comes from `recordId` of /__mock/next, because requests no longer hold it),
+// recordRef (decision 104: the request's reference for a created record used as if it were an ID), placeholderLocator
+// (decision 107: a "missing" locator that code runs, one that stays in a comment, and an XPath with a null name).
 import http from 'node:http';
 
-export const MOCK_MODES = ['ok', 'truncated', 'invalidJson', 'garbage', 'rateLimit', 'tooLarge', 'unauthorized', 'serverError', 'stream', 'badFix', 'badData'];
+export const MOCK_MODES = ['ok', 'truncated', 'invalidJson', 'garbage', 'rateLimit', 'tooLarge', 'unauthorized', 'serverError', 'stream', 'badFix', 'badData', 'strayLocator', 'escapedRecordId', 'recordRef', 'placeholderLocator'];
+let recordId = '';
 
 function cases(n, start = 1, email = '', acFor = () => []) {
   return Array.from({ length: n }, (_, i) => {
@@ -140,6 +144,18 @@ function automationFile(fw, lang, ids, email) {
 }
 
 /**
+ * GRD-01 The numbers of the recorded steps in the automation prompt whose block (the step line and its indented
+ * lines) matches `re`, so the mock cites steps the way a model is asked to.
+ */
+function stepsMatching(user, re) {
+  const at = user.indexOf('## Recorded steps');
+  if (at < 0) return [];
+  const out = [];
+  for (const m of user.slice(at).matchAll(/^(\d+)\. [^\n]*(?:\n {3}[^\n]*)*/gm)) if (re.test(m[0])) out.push(Number(m[1]));
+  return out;
+}
+
+/**
  * TEST-04 The automation answer (Appendix A.2). Mode "truncated": the first case's file is complete, the second file
  * is cut off, so only the first case is salvaged (AUTO-09 offers the rest).
  */
@@ -149,10 +165,11 @@ export function mockAutomation(mode, user) {
   const fw = fwLabel.toLowerCase();
   const ids = ((/tests for ([^\n]+) as one JSON object/.exec(user) || [])[1] || 'TC-001').split(/,\s*/);
   const email = user.includes('<EMAIL_1>') ? '<EMAIL_1>' : '';
+  const saveSteps = stepsMatching(user, /locator: .*["']Save["']/).slice(0, 1);
   const out = {
     framework: fw, language: lang, followsReference: user.includes('<<<REFERENCE'),
     files: [{ ...automationFile(fw, lang, ids, email), role: 'spec' }],
-    locators: [{ id: 'L1', intent: 'Save button', strategy: 'role', value: 'button', name: 'Save', framePath: [], shadowPath: [], usedIn: ['tests/opportunity'] }],
+    locators: [{ id: 'L1', intent: 'Save button', strategy: 'role', value: 'button', name: 'Save', framePath: [], shadowPath: [], usedIn: ['tests/opportunity'], steps: saveSteps }],
     gaps: [MOCK_GAP],
     assumptions: ['SF_FRONTDOOR_URL is set'],
     deviations: user.includes('<<<REFERENCE') ? ['The reference uses .first(); the script filters on visibility instead.'] : [],
@@ -160,8 +177,9 @@ export function mockAutomation(mode, user) {
   if (fw === 'playwright' && lang === 'TypeScript') {
     // AUTO-08: a broken locator (the fixture's test id is "save-opportunity") and a good label locator.
     out.locators.push(
-      { id: 'L2', intent: 'Save button by test id', strategy: 'css', value: '[data-testid="save-opp"]', framePath: [], shadowPath: [], usedIn: ['tests/opportunity'] },
-      { id: 'L3', intent: 'Contact Email field', strategy: 'label', value: 'Contact Email', framePath: [], shadowPath: [], usedIn: ['tests/opportunity'] });
+      // GRD-02: L2 is invented (the recording has "save-opportunity") although it cites the Save step.
+      { id: 'L2', intent: 'Save button by test id', strategy: 'css', value: '[data-testid="save-opp"]', framePath: [], shadowPath: [], usedIn: ['tests/opportunity'], steps: saveSteps },
+      { id: 'L3', intent: 'Contact Email field', strategy: 'label', value: 'Contact Email', framePath: [], shadowPath: [], usedIn: ['tests/opportunity'], steps: stepsMatching(user, /Contact Email/).slice(0, 1) });
     out.files[0].content = out.files[0].content.replace('test.describe(\'Opportunity\', () => {\n', 'test.describe(\'Opportunity\', () => {\n  test(\'saves with the test id\', async ({ page }) => {\n    await page.locator(\'[data-testid="save-opp"]\').click();\n  });\n\n');
   }
   // AUTO-03 page objects: one file per class the prompt lists, at its path.
@@ -178,6 +196,26 @@ export function mockAutomation(mode, user) {
     const rows = g.ids.map((id) => ({ caseId: id, opportunityName: mode === 'badData' ? 'Invented Corp' : 'Mock Opp', expectedResult: 'The opportunity record page opens' }));
     out.files.push({ path: `data/opportunity-${g.id.toLowerCase()}.json`, role: 'data', content: JSON.stringify(rows, null, 2) });
     out.files[0].content += `\nimport rows from '../data/opportunity-${g.id.toLowerCase()}.json';\nfor (const row of rows) {\n  test(\`\${row.caseId} create an opportunity\`, async ({ page }) => {\n    await page.getByLabel('Opportunity Name', { exact: true }).fill(row.opportunityName);\n  });\n}\n`;
+  }
+  // Decision 91: a stray empty string between the locators, as a live model once wrote.
+  if (mode === 'strayLocator') out.locators.splice(1, 0, '');
+  // Decisions 96 and 97: as in the D93 live run, only the line breaks are escaped twice, and the recorded ID is hardcoded.
+  if (mode === 'escapedRecordId') {
+    const path = `/lightning/r/Opportunity/${recordId}/view`;
+    out.files[0].content = `import { test } from '@playwright/test';\n\ntest('${ids[0]} open the record', async ({ page }) => {\n  await page.goto(process.env.SF_INSTANCE_URL + "${path}");\n  await page.locator("[data-testid=\\"save-opp\\"]").click();\n});\n`.replace(/\n/g, '\\n');
+  }
+  if (mode === 'placeholderLocator') {
+    const used = [out.files[0].path];
+    out.locators.push(
+      { id: 'L8', intent: 'Amount on the record page', strategy: 'css', value: '/* TODO: Amount locator */', name: null, framePath: [], shadowPath: [], usedIn: used, steps: [] },
+      { id: 'L9', intent: 'Close Date on the record page', strategy: 'css', value: '<MISSING>', framePath: [], shadowPath: [], usedIn: used, steps: [] },
+      { id: 'L10', intent: 'Save button', strategy: 'xpath', value: "//button[normalize-space(.)='Save']", name: null, framePath: [], shadowPath: [], usedIn: used, steps: [] },
+    );
+    out.files[0].content += "\n// TODO: the Close Date locator is missing: page.locator('<MISSING>')\ntest('TC-900 amount', async ({ page }) => {\n  await page.locator('/* TODO: Amount locator */').click();\n});\n";
+  }
+  if (mode === 'recordRef') {
+    const path = (/\/lightning\/r\/Opportunity\/<NEW_OPPORTUNITY_ID_1>\/view/.exec(user) || ['/no-reference-in-the-request'])[0];
+    out.files[0].content = `import { test } from '@playwright/test';\n\ntest('${ids[0]} open the record', async ({ page }) => {\n  await page.goto('${path}');\n});\n`;
   }
   if (mode === 'truncated') {
     const first = { ...automationFile(fw, lang, ids.slice(0, 1), email), role: 'spec' };
@@ -291,6 +329,7 @@ export async function startMockGroq(port = Number(process.env.MOCK_GROQ_PORT) ||
       if (bad.length) return send(400, { error: `Unknown mode(s): ${bad.join(', ')}` });
       queue.push(...modes);
       if (body.retryAfter != null) retryAfter = String(body.retryAfter);
+      recordId = String(body.recordId || '');
       return send(200, { queued: queue.slice() });
     }
     if (req.method === 'POST' && url.pathname === '/__mock/reset') {

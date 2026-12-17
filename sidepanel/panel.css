@@ -294,6 +294,14 @@ pre.preview-text { max-height: 40vh; white-space: pre-wrap; word-break: break-wo
 .verify-pass { color: var(--success); font-weight: 600; }
 .verify-fail { color: var(--danger); font-weight: 600; }
 .verify-unknown { color: var(--muted); font-weight: 600; }
+.case-hint { margin: 0 10px 8px; overflow-wrap: anywhere; }
+/* Owner decision 98: the status word carries the meaning; the color only repeats it. */
+.validation { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 8px 0; font-size: 12.5px; }
+.validation dt { font-weight: 600; }
+.validation dd { margin: 0; overflow-wrap: anywhere; }
+.validation .tag { margin-left: 0; font-weight: 600; }
+.status-accepted { color: var(--success); }
+.status-blocked { color: var(--danger); }
 
 /* REC-09 screenshots */
 .shot-btn { display: inline-block; margin: 4px 0 0; padding: 0; border: 1px solid var(--surface-2); background: none; cursor: zoom-in; border-radius: 4px; }

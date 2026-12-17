@@ -40,6 +40,10 @@ export async function runAutomate(params, ctx) {
     unstablePatterns: q.unstablePatterns,
     loginValues: q.loginValues,
     fallbackName: fallbackScriptName(q.context),
+    grounding: q.grounding,
+    recordIds: q.recordIds,
+    reference: q.reference,
+    recordingGaps: q.gapEvidence,
   });
   let run = parse(res, req);
   let truncated = res.truncated;

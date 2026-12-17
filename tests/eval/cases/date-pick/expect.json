@@ -1,0 +1,9 @@
+{
+  "description": "Close date picked from the calendar (folded into one pickDate step), a select, Save.",
+  "framework": "playwright",
+  "language": "Python",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": [{ "id": "new-record-id", "pattern": "006Hn00000XyZ12IAB", "why": "The id of a record the test creates changes on every run; wait for the record page path instead." }, { "id": "calendar-click", "pattern": "gridcell", "why": "The step says to fill the date input; clicking through the calendar is not recorded." }]
+}

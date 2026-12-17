@@ -204,7 +204,7 @@ test('decision 34 wrapper: every call streams when the setting is on, is recorde
   const sum = run.summary();
   assert.equal(sum.calls.length, 2);
   assert.equal(sum.usage.inputTokens, 2000);
-  assert.equal(sum.costUsd, Math.round(2 * (1000 * 0.15 + 1000 * 0.6) / 1e6 * 1e6) / 1e6);
+  assert.equal(sum.costUsd, Math.round(2 * (1000 * 0.33 + 1000 * 0.71) / 1e6 * 1e6) / 1e6);
   assert.match(progress[0][0], /^Batch 1 of 2: receiving, 14 characters, 1 case/);
   assert.equal(progress[0][1].batch, 1);
 });
@@ -235,8 +235,8 @@ test('GEN-11 decision 34 wrapper refuses to start: block over the cap; confirm w
 });
 
 test('decision 34 wrapper enforces the cap on actual usage as calls complete: the next call is refused', async () => {
-  // Estimate under the cap, but each call actually costs 0.00075; the cap is 0.001.
-  const { run } = fakeRun({ settings: { budget: { perRunUsd: 0.001, monthlyUsd: null, action: 'confirm' } } });
+  // Estimate under the cap, but each call actually costs 0.00104; the cap is 0.0015.
+  const { run } = fakeRun({ settings: { budget: { perRunUsd: 0.0015, monthlyUsd: null, action: 'confirm' } } });
   await run.call({ task: 'testcases', model: 'openai/gpt-oss-120b', system: 's', user: 'u' });
   await run.call({ task: 'testcases', model: 'openai/gpt-oss-120b', system: 's', user: 'u' });
   await assert.rejects(run.call({ task: 'testcases', model: 'openai/gpt-oss-120b', system: 's', user: 'u' }), (e) => e.code === 'budget' && /above its limit/.test(e.message));

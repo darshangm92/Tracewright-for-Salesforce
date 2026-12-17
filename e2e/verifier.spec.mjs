@@ -64,7 +64,22 @@ test('AUTO-08 decision 33 Done when: verify finds the broken locator, highlights
     await expect(verify.getByRole('button', { name: 'Verify locators' })).toBeEnabled();
     await expect(verify.locator('#verify-summary')).toBeVisible();
   };
+  // GRD-02 / decision 72: the mock's invented test id (L2) is flagged, listed, and its code kept with a TODO above it.
+  const grounding = tab.getByRole('group', { name: 'Grounding' });
+  await expect(grounding).toContainText('Grounding: 2 of 3 locators from the recording.');
+  await expect(grounding.getByRole('listitem')).toHaveText(['L2 [data-testid="save-opp"]: Not in the recording: "save-opp".']);
+  await expect(row('L2')).toContainText('Not from the recording');
+  await expect(row('L1')).not.toContainText('Not from the recording');
+  expect((await storage(sw, 'automation')).files[0].content).toMatch(/\/\/ TODO: Locator L2 is not in the recording: \[data-testid="save-opp"\]\n\s+await page\.locator\('\[data-testid="save-opp"\]'\)\.click\(\);/);
+
+  // Decision 98: six statuses; a valid answer is not execution-ready, and another page decides nothing about a locator.
+  const status = tab.getByRole('group', { name: 'Validation status' });
+  await expect(status).toContainText('Not execution-ready: nothing is known to be wrong, but the scripts were not compiled or run.');
+  await expect(status.getByRole('term')).toHaveText(['Response format', 'Evidence grounding', 'Locator verification', 'Source syntax', 'Compilation', 'Runtime']);
+  await expect(status.getByRole('definition')).toHaveText([/^accepted/, /^unverified 2 of 3 locators are from the recording/, 'unverified not checked on the page', /^unverified 1 file not parsed/, /^unverified not attempted/, 'unverified not run']);
+
   await verifyNow();
+  await expect(status.getByRole('definition').nth(2)).toHaveText('unverified not checked on the page');
   await expect(verify.locator('#verify-summary')).toHaveText('0 of 3 locators pass on this page.');
   await expect(row('L3')).toContainText('Recorded on the new-record page of Opportunity; the tab shows the record page of Opportunity.');
 
@@ -72,12 +87,20 @@ test('AUTO-08 decision 33 Done when: verify finds the broken locator, highlights
   await page.goto(FIXTURE + '/lightning/o/Opportunity/new');
   await expect(page.getByRole('dialog', { name: 'New Opportunity' }).getByLabel('Contact Email')).toBeVisible(); // the form is rendered
   await expect.poll(async () => panel.evaluate(() => document.querySelector('#verify-section p.hint').textContent)).toContain('/lightning/o/Opportunity/new');
+  // GRD-02 "Verify only these": the verifier runs on L2 alone; focus moves to the result line.
+  await grounding.getByRole('button', { name: 'Verify only these on the page (1)' }).click();
+  await expect(verify.locator('#verify-summary')).toHaveText('0 of 1 locator not from the recording pass on this page.');
+  await expect(verify.locator('#verify-summary')).toBeFocused();
+  await expect(row('L2')).toContainText('No match: 0 matches');
+  await expect(row('L1')).toContainText('Not checked');
   await verifyNow();
   await expect(verify.locator('#verify-summary')).toHaveText('2 of 3 locators pass on this page.');
   await expect(row('L1')).toContainText('Exactly one visible match: 2 matches, 1 visible');
   await expect(row('L2')).toContainText('No match: 0 matches');
   await expect(row('L3')).toContainText('Exactly one visible match: 1 visible');
   await expect(row('L1').getByRole('button', { name: 'Fix L1 with AI' })).toHaveCount(0);
+  await expect(status.getByRole('definition').nth(2)).toHaveText('blocked L2 did not match exactly one visible element on the recorded page');
+  await expect(status).toContainText('Blocked: do not run these scripts before the points below are corrected.');
 
   // Highlight draws numbered outlines in a closed shadow root on the page; Clear removes them.
   await row('L1').getByRole('button', { name: 'Highlight L1' }).click();
@@ -113,11 +136,18 @@ test('AUTO-08 decision 33 Done when: verify finds the broken locator, highlights
   expect(run.files[0].content).not.toContain('save-opp"]');
   expect(run.locators.find((l) => l.id === 'L2')).toMatchObject({ strategy: 'testid', value: 'save-opportunity' });
   await expect(verify.getByText('L2 fixed: 1 place in the code changed.')).toBeVisible();
+  // GRD-02: the accepted fix passed on the page, so its "not in the recording" gap and TODO are gone.
+  expect(run.gaps).not.toContain('Locator L2 is not in the recording: [data-testid="save-opp"]');
+  expect(run.grounding).toMatchObject({ ungrounded: 1, fixed: 1 });
+  await expect(tab.getByText('L2 [data-testid="save-opp"]: fixed with AI and checked on the page.')).toBeVisible();
+  await expect(tab.getByRole('button', { name: /Verify only these/ })).toHaveCount(0);
   await expect(tab.locator('pre.code').first()).toContainText("page.getByTestId('save-opportunity')");
 
   // Verify again: everything passes.
   await verifyNow();
   await expect(verify.locator('#verify-summary')).toHaveText('3 of 3 locators pass on this page.');
+  await expect(status.getByRole('definition').nth(2)).toHaveText('accepted all 3 locators matched one visible element on their recorded page');
+  await expect(status).toContainText('Not execution-ready');
   expect(consoleErrors).toEqual([]);
 });
 

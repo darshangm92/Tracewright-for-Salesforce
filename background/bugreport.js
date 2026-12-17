@@ -3,6 +3,7 @@
 // panel restores values locally. The tester reviews it before export.
 import { STORAGE_KEYS } from '../shared/constants.js';
 import { processBugDraft } from '../shared/bug-report.js';
+import { resolveRecordRefs } from '../shared/record-refs.js';
 import { LlmError } from './llm/groq.js';
 import { parseModelJson } from './llm/json.js';
 import { buildBugRequest } from './bug-input.js';
@@ -27,7 +28,8 @@ export async function runBugReport(params, ctx) {
   const res = await run.call({ task: 'bugreport', model: req.model, system: req.system, user: req.user, json: true, label: 'Bug report' });
   const parsed = parseModelJson(res.text);
   if (!parsed.ok || !parsed.value) throw new LlmError('bad_json', 'The draft could not be read. Generate again, or choose another model.');
-  const out = processBugDraft(parsed.value);
+  // Decision 100: a defect report is about the record that was recorded, so its ID is put back for the reader.
+  const out = processBugDraft(resolveRecordRefs(parsed.value, req.recordRefs));
   if (!out.ok) throw new LlmError('bad_json', out.error);
   const totals = run.summary();
   await setLocal(STORAGE_KEYS.bugReport, {

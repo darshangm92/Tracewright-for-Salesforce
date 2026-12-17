@@ -1,8 +1,11 @@
 // GEN-01 Assemble the generation input from settings and the recording. Pure: shared by the job and the panel estimate.
 import { MAX_CASES_MIN, MAX_CASES_MAX } from '../shared/constants.js';
 import { masking } from '../shared/dual.js';
+import { withoutFakePaths } from '../shared/fake-path.js';
 import { effectiveSfConfig } from '../shared/settings.js';
 import { splitLoginSteps } from '../shared/automation.js';
+import { recordIdEvidence } from '../shared/record-ids.js';
+import { recordRefs, sendableText, withoutCreatedIds } from '../shared/record-refs.js';
 import { buildTestCasePrompt } from './prompts/testcases.js';
 import { effectivePacks } from './prompts/packs/index.js';
 import { estimateRun } from './llm/usage.js';
@@ -149,11 +152,14 @@ export function buildGenerationRequest(settings, recording, extras = {}) {
   });
   // Owner decision 11: an appended run reuses the earlier run's placeholders (seed), like automation does.
   const masker = masking.createMasker({ detectors: settings.masking.detectors, seed: extras.maskSeed || [] });
+  // Decision 100: the IDs of records this recording created are replaced in the finished messages.
+  const createdRecords = recordIdEvidence((recording && recording.events) || [], effectiveSfConfig(settings)).created;
+  const refs = recordRefs(createdRecords);
   const sendable = (prompt) => {
-    const user = masker.maskText(prompt.user);
+    const user = masker.maskText(sendableText(withoutFakePaths(prompt.user), refs)); // decisions 86 and 100
     // Owner decisions 9 and 11: an Advanced system prompt is user-typed text, so it is masked like the user message
     // (after it, so placeholder numbers in the user message do not depend on the override).
-    const system = prompt.systemReplaced ? masker.maskText(prompt.system) : prompt.system;
+    const system = prompt.systemReplaced ? masker.maskText(withoutCreatedIds(prompt.system, refs)) : prompt.system;
     return { system, user };
   };
   const estimateFor = (m, count) => estimateRun({
@@ -213,6 +219,8 @@ export function buildGenerationRequest(settings, recording, extras = {}) {
     maskedValues: masker.entries().length,
     // Owner decision 11: kept locally with the results to restore values; never sent.
     maskMap: masker.mapping(),
+    // Decision 100: kept locally with the results, so later requests about these cases are cleaned as well.
+    createdRecords,
   };
 }
 
