@@ -192,12 +192,14 @@ test('UX-03 decision 61 counts update live while recording; Record to Generate t
   await page.bringToFront();
   await page.getByLabel('Opportunity Name').fill('Acme');
   await page.getByLabel('Opportunity Name').press('Tab');
-  const n1 = (await waitForStorage(sw, 'recording', (r) => r.events.some((e) => e.type === 'change'))).events.length;
+  // Decision 118: the Tab key is recorded as two steps, the change and then the keydown. Count after the later one.
+  const keys = (n) => (r) => r.events.filter((e) => e.type === 'keydown').length === n;
+  const n1 = (await waitForStorage(sw, 'recording', keys(1))).events.length;
   await expect(panel.getByRole('tab', { name: `Record, ${n1} step${n1 === 1 ? '' : 's'}` })).toBeVisible();
   await expect(panel.locator('#count-record')).toHaveText(String(n1));
   await page.getByLabel('Contact Email').fill('jane.doe@example.com');
   await page.getByLabel('Contact Email').press('Tab');
-  const n2 = (await waitForStorage(sw, 'recording', (r) => r.events.filter((e) => e.type === 'change').length === 2)).events.length;
+  const n2 = (await waitForStorage(sw, 'recording', keys(2))).events.length;
   expect(n2).toBeGreaterThan(n1);
   await expect(panel.locator('#count-record')).toHaveText(String(n2));
   await expect(panel.getByRole('tab', { name: `Record, ${n2} steps` })).toBeVisible();

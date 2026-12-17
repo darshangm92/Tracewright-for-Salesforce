@@ -4,6 +4,7 @@
 // These pages are fixtures. They say nothing about the names a real Salesforce org computes (sandbox runbook M1); the
 // "org markup" cases repeat markup that was read on one.
 import { test, expect, openFixture, openPanel, FIXTURE } from './fixtures.mjs';
+import { compareEveryName } from './accname-compare.mjs';
 
 /** Ask the verifier, in the extension's own world and in every frame, as "Verify locators" does. */
 const verify = (sw, tabId, locators) => sw.evaluate(async ({ tabId, locators }) => {
@@ -115,30 +116,7 @@ for (const pathname of ['/lightning/o/Opportunity/new', '/lightning/o/Opportunit
   test(`AUTO-08 decision 112 every role and name on ${pathname} is the same for the verifier and Playwright`, async ({ context, sw }) => {
     const { page, tabId } = await openFixture(context, sw, pathname);
     await page.waitForTimeout(800);
-    // Number every element, open shadow roots included, and let the verifier name the ones that have a role.
-    const pairs = await sw.evaluate(async (id) => (await chrome.scripting.executeScript({ target: { tabId: id }, func: () => {
-      const { locators: L, accname: A, verifier: V } = globalThis.TW;
-      const els = V.find({ strategy: 'css', value: '*' }).elements.filter((e) => { for (let r = e.getRootNode(); r.host; r = r.host.getRootNode()) if (r.mode === 'closed') return false; return true; });
-      els.forEach((e, i) => e.setAttribute('data-tw-e', String(i)));
-      const roles = ['button', 'link', 'textbox', 'searchbox', 'spinbutton', 'combobox', 'checkbox', 'radio', 'option', 'tab', 'heading', 'dialog', 'menuitem', 'listbox', 'grid', 'tablist', 'listitem', 'list', 'row', 'cell', 'gridcell', 'columnheader', 'table', 'form', 'navigation', 'img', 'switch', 'treeitem'];
-      const named = els.filter((e) => roles.includes(A.roleOf(e)) && L.isVisible(e) && !A.hidden(e)).map((e) => ({ role: A.roleOf(e), name: A.nameOf(e), e: e.getAttribute('data-tw-e') }));
-      const out = {};
-      for (const n of named) (out[JSON.stringify([n.role, n.name])] = out[JSON.stringify([n.role, n.name])] || []).push(n.e);
-      const found = Object.fromEntries(Object.keys(out).map((k) => { const [value, name] = JSON.parse(k); return [k, name ? V.find({ strategy: 'role', value, name }).elements.filter((e) => L.isVisible(e) && !A.hidden(e) && e.hasAttribute('data-tw-e')).map((e) => e.getAttribute('data-tw-e')) : out[k]]; }));
-      return found;
-    } }))[0].result, tabId);
-    expect(Object.keys(pairs).length).toBeGreaterThan(1);
-    for (const [key, ours] of Object.entries(pairs)) {
-      const [r, name] = JSON.parse(key);
-      const l = name ? page.getByRole(r, { name, exact: true }) : page.getByRole(r);
-      const theirs = await l.filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('data-tw-e')));
-      if (name) expect(theirs.sort(), key).toEqual([...ours].sort());
-      else {
-        // No name for the verifier: Playwright must not know one either.
-        const withName = await page.getByRole(r, { name: /./ }).evaluateAll((els) => els.map((e) => e.getAttribute('data-tw-e')));
-        expect(ours.filter((e) => withName.includes(e)), key).toEqual([]);
-      }
-    }
+    await compareEveryName(page, sw, tabId);
   });
 }
 

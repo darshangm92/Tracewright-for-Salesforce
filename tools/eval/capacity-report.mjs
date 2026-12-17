@@ -11,6 +11,7 @@ import { loadCases, runCase } from './run.mjs';
 import { matchAnswers } from './replay.mjs';
 import { requestKey } from './resilience.js';
 import { promptParts } from './capacity.js';
+import { sameCaseSet } from './compare.mjs';
 
 export const OUTPUT_LIMITS = [3000, 3500, 4000, 4500, 5000, 5500, 6000, 8000];
 
@@ -18,7 +19,7 @@ export const OUTPUT_LIMITS = [3000, 3500, 4000, 4500, 5000, 5500, 6000, 8000];
  * Decision 95 The requests of a finished run with the provider's own token counts, in the order they were answered.
  * `prompt` says whether the current code still builds the same request; the parts are known only then.
  */
-export async function archivedRequests(result, archive, cases = loadCases()) {
+export async function archivedRequests(result, archive, cases = loadCases(null, result.caseSet)) {
   const pairs = matchAnswers(result, archive);
   const out = [];
   for (const [id, pair] of pairs) {
@@ -101,11 +102,12 @@ async function main(argv) {
   const out = opt('--out');
   const ref = /^([\w-]+):(testcases|automation):(\d+)$/.exec(opt('--refused')) || null;
   if (!argv.length || argv.some((a) => a.startsWith('--'))) throw new Error('Usage: npm run eval:capacity -- <result.json> [...] [--limit 8000] [--refused <case>:<testcases|automation>:<requested>] [--out <report.md>]');
+  const results = argv.map((f) => JSON.parse(fs.readFileSync(path.resolve(f), 'utf8')));
+  sameCaseSet(results); // decision 118: refused before anything is read further or written
   const runs = [];
-  for (const f of argv) {
-    const file = path.resolve(f);
-    const archive = file.replace(/\.json$/i, '.answers.json');
-    runs.push({ name: path.basename(f, '.json'), requests: await archivedRequests(JSON.parse(fs.readFileSync(file, 'utf8')), JSON.parse(fs.readFileSync(archive, 'utf8'))) });
+  for (const [i, f] of argv.entries()) {
+    const archive = path.resolve(f).replace(/\.json$/i, '.answers.json');
+    runs.push({ name: path.basename(f, '.json'), requests: await archivedRequests(results[i], JSON.parse(fs.readFileSync(archive, 'utf8'))) });
   }
   // The refusal belongs to the last result named.
   const text = report(runs.map((r) => r), { limit }) + (ref ? `\n${report([runs[runs.length - 1]], { refused: { id: ref[1], stage: ref[2], requested: Number(ref[3]) } }).split('\n').filter((l) => l.startsWith('Refused request')).join('\n')}\n` : '');

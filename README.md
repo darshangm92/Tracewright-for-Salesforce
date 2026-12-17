@@ -360,6 +360,7 @@ Node 20 or later is used only for tooling and tests. The extension has no runtim
 | `npm test` | Unit tests (`node --test`) |
 | `npm run test:update-golden` | Rewrites the golden files in `tests/golden/` after an intended change |
 | `npm run fixtures` | Serves the Lightning-like test pages on `http://localhost:4310` (second origin on 4311) |
+| `npm run fixtures:org` | Serves a second set of test pages on `http://localhost:4312`, modelled on markup read on a real org |
 | `npm run e2e` | Playwright tests with the unpacked extension in Chromium and a mock Groq server |
 | `npm run icons` | Regenerates `icons/*.png` |
 | `npm run eval` | Runs the benchmark recordings in `tests/eval/cases/` through the real pipeline with a deterministic mock model |

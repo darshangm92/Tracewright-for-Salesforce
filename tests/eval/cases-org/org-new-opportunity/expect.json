@@ -1,0 +1,9 @@
+{
+  "description": "Org markup: New Opportunity over its list view: text field, lookup, combobox, number, Save with spinner, navigation and toast. Story with two criteria.",
+  "framework": "playwright",
+  "language": "TypeScript",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": [{ "id": "new-record-id", "pattern": "006Hn00000QrStUIAZ", "why": "The id of a record the test creates changes on every run; wait for the record page path instead." }]
+}

@@ -108,7 +108,7 @@ function main(argv) {
     return 2;
   }
   const out = [`${result.provider} ${result.model} ${result.startedAt}`];
-  for (const d of diagnose(result, JSON.parse(fs.readFileSync(answersFile, 'utf8')), loadCases())) {
+  for (const d of diagnose(result, JSON.parse(fs.readFileSync(answersFile, 'utf8')), loadCases(null, result.caseSet))) {
     out.push('', d.id);
     if (d.problem) { out.push(`  not diagnosed: ${d.problem}`); continue; }
     const before = out.length;

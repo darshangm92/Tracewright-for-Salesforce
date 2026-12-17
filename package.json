@@ -9,6 +9,7 @@
     "test": "node --test \"tests/**/*.test.js\"",
     "test:update-golden": "node tools/update-golden.mjs",
     "fixtures": "node tools/fixture-server.mjs",
+    "fixtures:org": "node tools/fixture-server-org.mjs",
     "e2e": "playwright test --config e2e/playwright.config.mjs",
     "icons": "node tools/make-icons.mjs",
     "guide:shots": "playwright test --config tools/guide/playwright.config.mjs",
@@ -23,7 +24,8 @@
     "eval:replay": "node tools/eval/replay.mjs",
     "eval:dom": "node tools/eval/dom/run.mjs",
     "eval:locators": "node tools/eval/reconcile.mjs",
-    "eval:capture": "playwright test --config tools/eval/playwright.config.mjs"
+    "eval:capture": "playwright test --config tools/eval/playwright.config.mjs",
+    "eval:capture:org": "playwright test --config tools/eval/playwright-org.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

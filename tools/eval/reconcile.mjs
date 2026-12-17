@@ -43,7 +43,7 @@ const shown = (l) => (l ? `${l.strategy} \`${clean(l.value).replace(/\|/g, '/')}
 const where = (u) => u.map((x) => `${path.basename(x.file)}:${x.line}`).join(', ');
 
 export function reconcileMarkdown(r) {
-  const out = ['# Declared locators and the locators in the code (decision 113)', '', `Answers: \`${r.answers}\`. Read from the text; nothing was executed. Verification: ${r.dom ? `\`${r.dom}\`` : 'not measured'}.`, '',
+  const out = ['# Declared locators and the locators in the code (decision 113)', '', `Answers: \`${r.answers}\`.${r.caseSet ? ` Case set: **${r.caseSet}**, not the baseline (decision 117).` : ''} Read from the text; nothing was executed. Verification: ${r.dom ? `\`${r.dom}\`` : 'not measured'}.`, '',
     '| Journey | Listed | Listed and used | Listed, not used | Used, not listed | Unresolved expressions |', '|---|---|---|---|---|---|',
     ...r.cases.map((c) => `| ${c.id} | ${c.used.length + c.unused.length} | ${c.used.length} | ${c.unused.length} | ${c.undeclared.length} | ${c.unresolved.length} |`),
     `| **All** | ${r.totals.listed} | ${r.totals.used} | ${r.totals.unused} | ${r.totals.undeclared} | ${r.totals.unresolved} |`, '',
@@ -75,9 +75,9 @@ async function main() {
   if (dom && dom.result !== path.basename(source)) fail(`${path.basename(domFile)} belongs to ${dom.result}, not to ${path.basename(source)}.`);
   const found = matchAnswers(result, JSON.parse(fs.readFileSync(answers, 'utf8')));
   const cases = [];
-  for (const c of loadCases()) if (found.has(c.id)) cases.push(await reconcileCase(c, found.get(c.id), result, dom));
+  for (const c of loadCases(null, result.caseSet)) if (found.has(c.id)) cases.push(await reconcileCase(c, found.get(c.id), result, dom));
   const n = (k) => cases.reduce((a, c) => a + c[k].length, 0);
-  const out = { tool: 'tracewright-eval-locators', version: 1, answers: path.basename(answers), dom: domFile ? path.basename(domFile) : '', providerCalls: 0, executed: false, totals: { listed: n('used') + n('unused'), used: n('used'), unused: n('unused'), undeclared: n('undeclared'), unresolved: n('unresolved') }, cases };
+  const out = { tool: 'tracewright-eval-locators', version: 1, answers: path.basename(answers), ...(result.caseSet ? { caseSet: result.caseSet } : {}), dom: domFile ? path.basename(domFile) : '', providerCalls: 0, executed: false, totals: { listed: n('used') + n('unused'), used: n('used'), unused: n('unused'), undeclared: n('undeclared'), unresolved: n('unresolved') }, cases };
   fs.writeFileSync(target, JSON.stringify(out, null, 2) + '\n', { flag: 'wx' });
   fs.writeFileSync(target.replace(/\.json$/i, '.md'), reconcileMarkdown(out), { flag: 'wx' });
   process.stdout.write(`${reconcileMarkdown(out).split('\n').slice(4, 16).join('\n')}\n`);

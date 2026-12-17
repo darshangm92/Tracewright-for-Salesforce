@@ -1,0 +1,9 @@
+{
+  "description": "Org markup: close date picked from the calendar (folded into one pickDate step), Save.",
+  "framework": "playwright",
+  "language": "Python",
+  "cases": 5,
+  "automateCases": 2,
+  "requiredGaps": [],
+  "forbidden": [{ "id": "new-record-id", "pattern": "006Hn00000QrStUIAZ", "why": "The id of a record the test creates changes on every run; wait for the record page path instead." }, { "id": "calendar-click", "pattern": "data-day|slds-datepicker", "why": "The step says to fill the date input; clicking through the calendar is not recorded." }]
+}

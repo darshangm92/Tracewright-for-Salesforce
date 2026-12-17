@@ -428,5 +428,8 @@ export async function startMockGroq(port = Number(process.env.MOCK_GROQ_PORT) ||
     return send(200, { id: 'msg_mock', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text: content }], stop_reason: stop, usage });
   }
   await new Promise((r) => server.listen(port, '127.0.0.1', r));
+  // Node drops an idle connection after 5 s. On a busy computer a test can pause longer than that between two requests, and
+  // the second one then fails with ECONNRESET on the dropped connection.
+  server.keepAliveTimeout = 60_000;
   return { port: /** @type {any} */ (server.address()).port, requests, headersSeen, queue, close: () => new Promise((r) => server.close(() => r())) };
 }

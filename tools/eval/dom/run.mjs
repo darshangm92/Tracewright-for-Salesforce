@@ -17,6 +17,8 @@ const source = path.resolve(argv[0]);
 const target = path.resolve(/\.json$/i.test(out) ? out : `${out}.json`);
 for (const f of [source, source.replace(/\.json$/i, '.answers.json')]) if (!fs.existsSync(f)) fail(`${f} does not exist.`);
 for (const f of [target, target.replace(/\.json$/i, '.md')]) if (fs.existsSync(f)) fail(`${path.basename(f)} exists. Earlier results are never overwritten; choose another name.`);
+// Decision 117: the replay acts on the baseline fixtures only.
+if (JSON.parse(fs.readFileSync(source, 'utf8')).caseSet) fail('eval:dom replays the baseline journeys only; this result is from another case set.');
 fs.rmSync(path.join(root, 'test-results/eval-dom-parts'), { recursive: true, force: true });
 // Evaluation keys have no business here: they are not passed on.
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^TW_EVAL_/.test(k)));

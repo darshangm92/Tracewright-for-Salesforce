@@ -75,10 +75,10 @@ export const test = base.extend({
 
 export { expect };
 
-/** Open a fixture page and return it with its tab id. */
-export async function openFixture(context, sw, pathname) {
+/** Open a fixture page and return it with its tab id. `base`: another fixture server (decision 117, the org fixtures). */
+export async function openFixture(context, sw, pathname, base = FIXTURE) {
   const page = await context.newPage();
-  await page.goto(FIXTURE + pathname);
+  await page.goto(base + pathname);
   const url = page.url();
   const tabId = await sw.evaluate(async (u) => {
     const tabs = await chrome.tabs.query({});

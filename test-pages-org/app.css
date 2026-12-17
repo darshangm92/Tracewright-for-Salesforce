@@ -1,0 +1,32 @@
+body { font: 14px/1.4 system-ui, sans-serif; margin: 0; color: #1d2939; background: #f3f4f6; }
+.slds-context-bar { display: flex; gap: 16px; align-items: center; padding: 8px 16px; background: #fff; border-bottom: 1px solid #d0d5dd; }
+.slds-context-bar nav { display: flex; gap: 12px; }
+main { padding: 16px; }
+.slds-page-header { background: #fff; padding: 12px; border: 1px solid #d0d5dd; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+.slds-page-header__title { font-size: 18px; font-weight: 700; }
+/* Not collapsed: a shared border would give the headers a height. */
+table { border-collapse: separate; border-spacing: 0; background: #fff; }
+td { border: 1px solid #d0d5dd; padding: 4px 8px; }
+/* SEEN: the column headers have a box without height, and the range inputs for the column width a box of 1x1. FILLED IN: how. */
+th { height: 0; padding: 0; border: 0; font-size: 0; line-height: 0; }
+.width-inputs { position: relative; height: 1px; }
+.width-inputs input { width: 1px; height: 1px; margin: 0; padding: 0; border: 0; appearance: none; overflow: hidden; }
+.slds-modal { position: fixed; inset: 40px 15%; background: #fff; border: 1px solid #98a2b3; border-radius: 6px; padding: 16px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.slds-modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+records-record-layout-item { display: block; padding: 8px; border-bottom: 1px solid #eaecf0; }
+.slds-form-element__label, .test-id__field-label { display: inline-block; min-width: 160px; color: #475467; }
+.slds-required { color: #b42318; text-decoration: none; }
+.slds-has-error input { border-color: #b42318; }
+.slds-form-element__help { color: #b42318; }
+/* SEEN: the closed list of a combobox is in the page with a 0x0 box. FILLED IN (decision 119): how it gets that box. With
+   this rule its options stay in the accessibility tree; with display:none or visibility:hidden they would not. */
+[role=listbox] { width: 0; height: 0; overflow: hidden; }
+[role=listbox].open { width: 260px; height: auto; border: 1px solid #98a2b3; background: #fff; }
+[role=option] { padding: 4px 8px; cursor: pointer; }
+/* SEEN: lightning-calendar has a 0x0 box; the picker inside it is drawn. FILLED IN: how. */
+lightning-calendar { display: block; width: 0; height: 0; }
+.slds-datepicker { position: absolute; z-index: 2; display: grid; grid-template-columns: repeat(7, 32px); gap: 2px; padding: 4px; border: 1px solid #98a2b3; background: #fff; width: max-content; }
+.forceToastMessage { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); }
+.slds-notify { padding: 10px 16px; border-radius: 4px; color: #fff; background: #067647; }
+lightning-spinner { position: fixed; inset: 0; background: rgba(255,255,255,.6); display: block; }
+records-record-edit-error { display: block; background: #fef3f2; color: #7a271a; border: 1px solid #fda29b; padding: 8px; margin-bottom: 8px; }

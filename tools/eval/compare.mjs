@@ -22,6 +22,12 @@ export function settingsNote(a, b) {
   return keys.length ? `NOT COMPARABLE: the generation settings differ (${keys.map((k) => `${k} ${x[k]} and ${y[k]}`).join('; ')}). Make a baseline with the same settings first (decision 95).` : '';
 }
 
+/** Decision 117 Results of different case sets are separate series: they are never put side by side. */
+export function sameCaseSet(results) {
+  const sets = [...new Set(results.map((r) => r.caseSet || 'baseline'))];
+  if (sets.length > 1) throw new Error(`These results come from different case sets (${sets.join(', ')}) and are not compared (decision 117).`);
+}
+
 /** EVAL-01 Flatten the numbers of an object to "a.b.c" keys (arrays count as their length). */
 export function flatten(obj, prefix = '', out = {}) {
   for (const [k, v] of Object.entries(obj || {})) {
@@ -181,6 +187,7 @@ function main(argv) {
   const files = argv.filter((x) => !x.startsWith('--'));
   if (files.length > 2) {
     const runs = files.map((f) => ({ name: path.basename(f, '.json'), result: JSON.parse(fs.readFileSync(path.resolve(f), 'utf8')) }));
+    sameCaseSet(runs.map((r) => r.result));
     const table = `${comparisonTable(runs)}\n`;
     process.stdout.write(table);
     if (out) fs.writeFileSync(out, `# Comparison\n\n${table}`, { flag: 'wx' });
@@ -191,6 +198,7 @@ function main(argv) {
     return 2;
   }
   const [a, b] = files.map((f) => JSON.parse(fs.readFileSync(path.resolve(f), 'utf8')));
+  sameCaseSet([a, b]);
   const rows = compareResults(a, b, { wall: argv.includes('--wall') });
   process.stdout.write(`A: ${a.provider} ${a.model} ${a.startedAt}\nB: ${b.provider} ${b.model} ${b.startedAt}\n\n`);
   const note = settingsNote(a, b);
@@ -207,5 +215,5 @@ function main(argv) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { process.stderr.write(`${e.message}\n`); process.exitCode = 2; }
 }

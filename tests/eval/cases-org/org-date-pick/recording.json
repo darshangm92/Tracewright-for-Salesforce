@@ -1,0 +1,579 @@
+{
+  "format": "tracewright-recording",
+  "version": 1,
+  "exportedAt": "2026-12-17T00:00:00.000Z",
+  "valuesMasked": false,
+  "recording": {
+    "id": "2233e7cd-90ce-4634-b1ec-ea2f1b275c94",
+    "name": "Close date picked from the calendar, org markup",
+    "tags": [
+      "eval",
+      "org-markup"
+    ],
+    "org": {
+      "host": "localhost",
+      "orgType": "Not Salesforce",
+      "overridden": false
+    },
+    "lang": "en-US",
+    "startedAt": 1797526140422,
+    "stoppedAt": 1797526143179,
+    "events": [
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "",
+        "id": "95459840-a86d-4654-a263-f0505604a02d",
+        "target": null,
+        "ts": 1797526140422,
+        "type": "navigate",
+        "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+        },
+        "framePath": [],
+        "id": "e776b513-da1a-4caa-b9e7-9916fd4dbaa3",
+        "lang": "en-US",
+        "masked": false,
+        "target": {
+          "accessibleName": "Opportunity Name",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Opportunity Name",
+              "role": "textbox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "textbox"
+            },
+            {
+              "css": "[data-target-selection-name=\"sfdc:RecordField.Opportunity.Name\"]",
+              "inner": "textbox",
+              "innerTag": "input",
+              "matchCount": 1,
+              "score": 88,
+              "strategy": "sfField",
+              "totalCount": 1,
+              "value": "sfdc:RecordField.Opportunity.Name"
+            },
+            {
+              "css": "input[name=\"Name\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "Name"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Opportunity Name"
+            },
+            {
+              "css": "#overlay > div > div:nth-of-type(2) > records-record-layout-item:nth-of-type(1) > div > span > lightning-input > lightning-primitive-input-simple > div > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#overlay > div > div:nth-of-type(2) > records-record-layout-item:nth-of-type(1) > div > span > lightning-input > lightning-primitive-input-simple > div > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "lightning-primitive-input-simple",
+            "lightning-input",
+            "records-record-layout-item"
+          ],
+          "id": "",
+          "inputType": "text",
+          "label": "Opportunity Name",
+          "name": "Name",
+          "placeholder": "",
+          "role": "textbox",
+          "selectionName": "sfdc:RecordField.Opportunity.Name",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797526140751,
+        "type": "change",
+        "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
+        "value": "Renewal 2027"
+      },
+      {
+        "foldOpener": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+        },
+        "framePath": [],
+        "id": "008a5c48-e358-4e56-9b80-1f64ca691528",
+        "lang": "en-US",
+        "masked": false,
+        "pickerClicks": 1,
+        "target": {
+          "accessibleName": "Close Date",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Close Date",
+              "role": "textbox",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "textbox"
+            },
+            {
+              "css": "[data-target-selection-name=\"sfdc:RecordField.Opportunity.CloseDate\"]",
+              "inner": "textbox",
+              "innerTag": "input",
+              "matchCount": 1,
+              "score": 88,
+              "strategy": "sfField",
+              "totalCount": 1,
+              "value": "sfdc:RecordField.Opportunity.CloseDate"
+            },
+            {
+              "css": "input[name=\"CloseDate\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "CloseDate"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 75,
+              "strategy": "label",
+              "totalCount": 1,
+              "value": "Close Date"
+            },
+            {
+              "css": "#overlay > div > div:nth-of-type(2) > records-record-layout-item:nth-of-type(3) > div > span > lightning-input > lightning-datepicker > div > input",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#overlay > div > div:nth-of-type(2) > records-record-layout-item:nth-of-type(3) > div > span > lightning-input > lightning-datepicker > div > input"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [
+            "lightning-datepicker",
+            "lightning-input",
+            "records-record-layout-item"
+          ],
+          "id": "",
+          "inputType": "text",
+          "label": "Close Date",
+          "name": "CloseDate",
+          "placeholder": "",
+          "role": "textbox",
+          "selectionName": "sfdc:RecordField.Opportunity.CloseDate",
+          "shadowPath": [],
+          "tag": "input",
+          "testAttributes": {},
+          "text": "",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797526140872,
+        "type": "pickDate",
+        "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
+        "value": "12/15/2026"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+        },
+        "framePath": [],
+        "id": "7d4dc749-fd43-4311-807f-c2f4d41105b8",
+        "lang": "en-US",
+        "target": {
+          "accessibleName": "Save",
+          "ariaLabel": "",
+          "candidates": [
+            {
+              "exact": true,
+              "matchCount": 1,
+              "name": "Save",
+              "role": "button",
+              "score": 95,
+              "strategy": "role",
+              "totalCount": 1,
+              "value": "button"
+            },
+            {
+              "css": "button[name=\"SaveEdit\"]",
+              "matchCount": 1,
+              "score": 85,
+              "strategy": "name",
+              "totalCount": 1,
+              "value": "SaveEdit"
+            },
+            {
+              "exact": true,
+              "matchCount": 1,
+              "score": 60,
+              "strategy": "text",
+              "tag": "button",
+              "totalCount": 1,
+              "value": "Save"
+            },
+            {
+              "css": "#overlay > div > footer > button:nth-of-type(3)",
+              "fragile": true,
+              "matchCount": 1,
+              "score": 20,
+              "strategy": "css",
+              "totalCount": 1,
+              "value": "#overlay > div > footer > button:nth-of-type(3)"
+            }
+          ],
+          "checkState": "",
+          "customAncestors": [],
+          "id": "",
+          "inputType": "",
+          "label": "",
+          "name": "SaveEdit",
+          "placeholder": "",
+          "role": "button",
+          "selectionName": "",
+          "shadowPath": [],
+          "tag": "button",
+          "testAttributes": {},
+          "text": "Save",
+          "title": "",
+          "visible": true
+        },
+        "ts": 1797526140935,
+        "type": "click",
+        "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+      },
+      {
+        "auto": true,
+        "durationMs": 501,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+        },
+        "framePath": [],
+        "id": "bbbdfbc5-eea4-4f06-a343-d3db8a71f87b",
+        "kind": "spinner",
+        "lang": "en-US",
+        "selector": "lightning-spinner",
+        "target": null,
+        "ts": 1797526140936,
+        "type": "observe",
+        "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+      },
+      {
+        "frame": {
+          "frameId": 0,
+          "isTop": true
+        },
+        "framePath": [],
+        "fromUrl": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
+        "id": "c42c69d9-f051-42c6-b6b1-7d1df216b959",
+        "target": null,
+        "ts": 1797526141458,
+        "type": "navigate",
+        "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
+      },
+      {
+        "auto": true,
+        "frame": {
+          "frameId": 0,
+          "isTop": true,
+          "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
+        },
+        "framePath": [],
+        "id": "39aa0f19-870d-45db-92f4-45598e54a9af",
+        "kind": "toast",
+        "lang": "en-US",
+        "selector": ".forceToastMessage",
+        "target": null,
+        "text": "Opportunity \"Renewal 2027\" was created.",
+        "ts": 1797526141449,
+        "type": "observe",
+        "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view",
+        "variant": "success"
+      }
+    ],
+    "snapshots": [
+      {
+        "buttons": [
+          "New",
+          "📅",
+          "Stage",
+          "Cancel",
+          "Save & New",
+          "Save"
+        ],
+        "context": {
+          "activeTab": "",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "Opportunity",
+          "orgType": "Not Salesforce",
+          "pageType": "new-record",
+          "pathCurrent": "",
+          "pathStages": [],
+          "quickActions": [],
+          "recordId": "",
+          "recordName": "Recently Viewed",
+          "relatedList": "",
+          "relatedLists": [],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": ""
+        },
+        "durationMs": 4,
+        "fields": [
+          {
+            "apiName": "Name",
+            "label": "Opportunity Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": "Renewal 2027"
+          },
+          {
+            "apiName": "AccountId",
+            "label": "Account Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "CloseDate",
+            "label": "Close Date",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": true,
+            "value": "12/15/2026"
+          },
+          {
+            "apiName": "StageName",
+            "label": "Stage",
+            "object": "Opportunity",
+            "readOnly": true,
+            "required": true,
+            "value": "*Stage --None-- Prospecting Qualification Needs Analysis Proposal Closed Won Closed Lost"
+          },
+          {
+            "apiName": "Amount",
+            "label": "Amount",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Case/new",
+            "text": "New Case"
+          },
+          {
+            "href": "/lightning/o/Opportunity/new",
+            "text": "New"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row01IAV/view",
+            "text": "Sample deal 1"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row02IAV/view",
+            "text": "Sample deal 2"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row03IAV/view",
+            "text": "Sample deal 3"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row04IAV/view",
+            "text": "Sample deal 4"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row05IAV/view",
+            "text": "Sample deal 5"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row06IAV/view",
+            "text": "Sample deal 6"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row07IAV/view",
+            "text": "Sample deal 7"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row08IAV/view",
+            "text": "Sample deal 8"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row09IAV/view",
+            "text": "Sample deal 9"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row10IAV/view",
+            "text": "Sample deal 10"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row11IAV/view",
+            "text": "Sample deal 11"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row12IAV/view",
+            "text": "Sample deal 12"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row13IAV/view",
+            "text": "Sample deal 13"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000Row14IAV/view",
+            "text": "Sample deal 14"
+          }
+        ],
+        "takenAt": 1797526141061,
+        "title": "Fixture CRM, org markup",
+        "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
+      },
+      {
+        "buttons": [
+          "✎"
+        ],
+        "context": {
+          "activeTab": "Details",
+          "appName": "Sales",
+          "isCpqLineEditor": false,
+          "keyPrefix": "006",
+          "lang": "en-US",
+          "listFilter": "",
+          "objectApiName": "Opportunity",
+          "orgType": "Not Salesforce",
+          "pageType": "record-view",
+          "pathCurrent": "",
+          "pathStages": [],
+          "quickActions": [],
+          "recordId": "006Hn00000QrStUIAZ",
+          "recordName": "Renewal 2027",
+          "relatedList": "",
+          "relatedLists": [],
+          "setupNode": "",
+          "tab": "",
+          "vfPage": ""
+        },
+        "durationMs": 1,
+        "fields": [
+          {
+            "apiName": "Name",
+            "label": "Opportunity Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": "Renewal 2027"
+          },
+          {
+            "apiName": "AccountId",
+            "label": "Account Name",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          },
+          {
+            "apiName": "CloseDate",
+            "label": "Close Date",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": "12/15/2026"
+          },
+          {
+            "apiName": "StageName",
+            "label": "Stage",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": "--None--"
+          },
+          {
+            "apiName": "Amount",
+            "label": "Amount",
+            "object": "Opportunity",
+            "readOnly": false,
+            "required": false,
+            "value": ""
+          }
+        ],
+        "lineEditor": null,
+        "links": [
+          {
+            "href": "/lightning/o/Opportunity/list",
+            "text": "Opportunities"
+          },
+          {
+            "href": "/lightning/o/Case/new",
+            "text": "New Case"
+          },
+          {
+            "href": "/lightning/r/Opportunity/006Hn00000QrStUIAZ/view",
+            "text": "Details"
+          }
+        ],
+        "takenAt": 1797526143165,
+        "title": "Fixture CRM, org markup",
+        "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
+      }
+    ],
+    "warnings": [],
+    "dropped": 0,
+    "contextOverride": null,
+    "lineSnapshot": null,
+    "detectedProduct": "",
+    "story": {
+      "text": ""
+    },
+    "runningUser": {
+      "profile": "",
+      "permissionSets": "",
+      "role": ""
+    }
+  }
+}

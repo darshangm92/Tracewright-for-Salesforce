@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture CRM, org markup</title>
+  <link rel="stylesheet" href="/test-pages-org/app.css">
+  <script src="/test-pages-org/app.js" defer></script>
+</head>
+<body>
+  <!-- Modelled on markup read on one Developer Edition org; see the top of app.js. No Salesforce assets, names or records.
+       SEEN: .appName span[title]. FILLED IN: the rest of the app bar and the places for toasts and spinner. -->
+  <div class="slds-context-bar">
+    <span class="appName"><span title="Sales">Sales</span></span>
+    <nav aria-label="Main">
+      <a href="/lightning/o/Opportunity/list?filterName=Recent" data-nav>Opportunities</a>
+      <a href="/lightning/o/Case/new" data-nav>New Case</a>
+    </nav>
+  </div>
+  <main id="app"></main>
+  <div id="overlay"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="spinner-host"></div>
+  <!-- SEEN: a second, always hidden div.auraErrorBox[role=dialog]. FILLED IN: how it is hidden, its text and its button. -->
+  <div id="auraError" class="auraErrorBox" role="dialog" style="display:none"><span>Sorry to interrupt</span><button type="button">Refresh</button></div>
+</body>
+</html>

@@ -310,25 +310,32 @@ please note exactly what the browser shows, also when there is no asterisk.
 **Result 2026-12-17** (Developer Edition org with CPQ, standard navigation, English; markup read by a browser agent, nothing
 saved): the marker of Opportunity Name and Close Date has `aria-hidden="true"`; the marker of Stage has not, but the
 button has `aria-label="Stage"`; Account Name and Amount have no marker. By the rules for accessible names that gives names
-**without** an asterisk. The markup part of M1 is done for this org. The names Chrome itself computes there were not
-read, so M1 stays open for them, and so do M2 to M4.
+**without** an asterisk. Later the same day the names Chrome itself computes were read in DevTools for these five fields:
+no asterisk in any of them, and the extension's own names and roles were the same (M1 and M4).
 
-- [ ] **M1** Names the browser computes. On an Opportunity list, click **New**. For each field below, right-click the
+This covers **five fields of one dialog on one Developer Edition org**, three of them required. It does not show that no
+required field anywhere has an asterisk in its name; on another org or dialog, run the lines again. M2 was answered from
+the markup only, M3 is open.
+
+- [x] **M1** (five fields, one org) Names the browser computes. On an Opportunity list, click **New**. For each field below, right-click the
       input > **Inspect**, then run `getAccessibleName($0)` and `getAccessibleRole($0)` in the DevTools **Console** and copy
       both, character for character (the **Accessibility** tab shows the same). On another org also copy the field's
       `<label>` markup (right-click the label in the Elements panel > Copy > Copy outerHTML).
 
       | Field | Why | Name | Role |
       |---|---|---|---|
-      | Opportunity Name | required text field | | |
-      | Close Date | required, date picker | | |
-      | Stage | required combobox (a button) | | |
-      | Account Name | optional lookup, for comparison | | |
-      | Amount | optional number, for comparison | | |
+      | Opportunity Name | required text field | `Opportunity Name` | `textbox` |
+      | Close Date | required, date picker | `Close Date` | `textbox` |
+      | Stage | required combobox (a button) | `Stage` | `combobox` |
+      | Account Name | optional lookup, for comparison | `Account Name` | `combobox` |
+      | Amount | optional number, for comparison | `Amount` | `spinbutton` |
 
 - [ ] **M2** The same for a list view cell (a plain text column such as Stage): Name and Role, `cell` or `gridcell`.
+      From the markup (2026-12-17): all 14 Stage cells are `td` with their own `role="gridcell"`. The names and roles
+      Chrome computes for them were not read.
 - [ ] **M3** With CPQ: the same for one required field on the Edit Quote page, and for a Quantity cell in the line editor.
-- [ ] **M4** Verify locators on that page agrees: a role locator with the name from M1 gives one visible match; with the
+- [x] **M4** (five fields, one org: names and roles compared in the console; the **Verify locators** button itself was not
+      used there) Verify locators on that page agrees: a role locator with the name from M1 gives one visible match; with the
       label text alone it gives a match only when M1 showed that text as the name.
 
 ## After the pass

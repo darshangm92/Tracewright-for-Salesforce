@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { caseFindings } from './compare.mjs';
+import { caseFindings, sameCaseSet } from './compare.mjs';
 
 const NONE = 'not measured';
 const sum = (list, f) => list.reduce((n, x) => n + (f(x) || 0), 0);
@@ -189,6 +189,7 @@ function main(argv) {
     }
   }
   for (const n of [...Object.keys(named.trace), ...Object.keys(named.price)]) if (!runs.some((r) => r.name === n)) throw new Error(`No --run is called "${n}".`);
+  sameCaseSet(runs.map((r) => r.result));
   const text = providerReport(runs.map((r) => ({ ...r, trace: named.trace[r.name] ? traceSummary(named.trace[r.name]) : null, price: named.price[r.name] || null })));
   if (!out) { process.stdout.write(text); return; }
   if (fs.existsSync(out)) throw new Error(`${path.basename(out)} exists. Earlier reports are never overwritten; choose another name.`);

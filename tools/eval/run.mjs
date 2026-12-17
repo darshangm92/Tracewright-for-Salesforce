@@ -17,6 +17,8 @@
 //   Decision 95: --max-size-attempts 3  an identical request refused for its size is sent at most this often, resumed
 //   runs included; --max-output-tokens <n>  an explicit experiment with a smaller output limit: it has its own
 //   checkpoint, is written into the results, and is not comparable with a run that has another setting.
+//   Decision 117: --case-set org  runs the journeys on the org fixtures (tests/eval/cases-org) instead of the baseline.
+//   The set is written into the results; the two sets are separate series and eval:compare refuses to mix them.
 //
 // Decision 73: the key comes only from the environment variable TW_EVAL_<PROVIDER>_KEY (none for `local`); it is
 // never printed, and every error passes through shared/redact.js. Requests are masked exactly as the extension masks
@@ -51,7 +53,8 @@ import { RETRY_DEFAULTS, EvalPause, withRetries, pacer, openCheckpoint, preserve
 import { LIMIT_LABELS, observingFetch, refusalRecord, refusalLine, promptParts, responseCompleteness, generationSettings } from './capacity.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const CASES_DIR = path.join(ROOT, 'tests/eval/cases');
+/** Decision 117 The case sets. `baseline` is the archived benchmark and the default everywhere. */
+const CASE_SETS = { baseline: path.join(ROOT, 'tests/eval/cases'), org: path.join(ROOT, 'tests/eval/cases-org') };
 const RESULTS_DIR = path.join(ROOT, 'eval-results');
 
 /** EVAL-01 Command-line options. */
@@ -71,7 +74,11 @@ export function parseArgs(argv) {
     else if (a === '--provider') o.provider = next();
     else if (a === '--model') o.model = next();
     else if (a === '--cases') o.cases = next().split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--out') o.out = next();
+    else if (a === '--case-set') {
+      const set = next();
+      if (!Object.hasOwn(CASE_SETS, set)) throw new Error(`--case-set needs one of: ${Object.keys(CASE_SETS).join(', ')}.`);
+      if (set !== 'baseline') o.caseSet = set;
+    } else if (a === '--out') o.out = next();
     else if (a === '--base-url') o.baseUrl = next();
     else if (a === '--max-retries') o.maxRetries = num(a, next(), 0, 10);
     else if (a === '--max-wait') o.maxWaitS = num(a, next(), 1, 3600);
@@ -81,7 +88,7 @@ export function parseArgs(argv) {
     else if (a === '--resume') o.resume = true;
     else if (a === '--rescore') o.rescore = true;
     else if (a === '--checkpoint') o.checkpoint = next();
-    else throw new Error(`Unknown option ${a}. Options: --live --provider --model --cases --out --check --quiet --base-url --max-retries --max-wait --pace-ms --max-size-attempts --max-output-tokens --resume --rescore --checkpoint`);
+    else throw new Error(`Unknown option ${a}. Options: --live --provider --model --cases --case-set --out --check --quiet --base-url --max-retries --max-wait --pace-ms --max-size-attempts --max-output-tokens --resume --rescore --checkpoint`);
   }
   if (o.live && o.provider === 'mock') throw new Error('--live needs --provider (groq, anthropic, openai, google, openrouter or local) and --model.');
   if (o.live && !o.model) throw new Error('--live needs --model.');
@@ -94,8 +101,9 @@ export function parseArgs(argv) {
   return o;
 }
 
-/** EVAL-01 The benchmark cases: recording.json (EXP-10 format) and the hand-written expect.json. */
-export function loadCases(only) {
+/** EVAL-01 The benchmark cases: recording.json (EXP-10 format) and the hand-written expect.json. Decision 117: of one set. */
+export function loadCases(only, set = 'baseline') {
+  const CASES_DIR = CASE_SETS[set];
   const ids = fs.readdirSync(CASES_DIR).filter((d) => fs.existsSync(path.join(CASES_DIR, d, 'expect.json'))).sort();
   const unknown = (only || []).filter((id) => !ids.includes(id));
   if (unknown.length) throw new Error(`Unknown case(s): ${unknown.join(', ')}. Cases: ${ids.join(', ')}`);
@@ -428,6 +436,7 @@ export function markdownSummary(result) {
     '',
     `Run ${result.startedAt}, ${t.cases} case(s), ${t.errors} error(s)${t.infrastructureErrors ? ` (${t.infrastructureErrors} infrastructure)` : ''}.${result.provider === 'mock' ? ' Mock answers (decision 78 A); tokens and cost are LLM-08 estimates for the default model.' : ''}`,
     '',
+    ...(result.caseSet ? [`Case set: **${result.caseSet}**. Not the baseline; never compared or added up with it (decision 117).`, ''] : []),
     ...(result.acceptance ? [result.acceptance.acceptable ? 'Usable as a baseline (decision 81): yes.' : `Usable as a baseline (decision 81): **no**. ${result.acceptance.problems.join('; ')}.`, ''] : []),
     ...(result.rescored ? ['Scored again from the checkpoint with the current pipeline (decision 82): no provider call was made.', ''] : []),
     ...(result.paused ? [`Paused at ${result.paused.caseId}: the provider asked to wait ${Math.ceil(result.paused.waitS)} s. Resume with \`--resume\`.`, ''] : []),
@@ -529,7 +538,7 @@ const safeName = (v) => String(v).toLowerCase().replace(/[^a-z0-9.-]+/g, '-').re
 /** Decision 81 The default checkpoint of a live run: one per provider and model, in eval-results/ (git-ignored). */
 export function checkpointPath(opts) {
   // Decision 95: a run with its own output limit has its own checkpoint.
-  return opts.checkpoint ? path.resolve(opts.checkpoint) : path.join(RESULTS_DIR, `checkpoint-${safeName(opts.provider)}-${safeName(opts.model)}${opts.maxOutputTokens ? `-out${opts.maxOutputTokens}` : ''}.json`);
+  return opts.checkpoint ? path.resolve(opts.checkpoint) : path.join(RESULTS_DIR, `checkpoint-${safeName(opts.provider)}-${safeName(opts.model)}${opts.caseSet ? `-${opts.caseSet}` : ''}${opts.maxOutputTokens ? `-out${opts.maxOutputTokens}` : ''}.json`);
 }
 
 /**
@@ -540,9 +549,9 @@ export function checkpointPath(opts) {
  */
 export async function main(argv, deps = {}) {
   const opts = parseArgs(argv);
-  const cases = loadCases(opts.cases);
+  const cases = loadCases(opts.cases, opts.caseSet);
   const log = (msg) => { if (!opts.quiet) process.stdout.write(msg); };
-  const checkpoint = opts.live ? openCheckpoint(checkpointPath(opts), { provider: opts.provider, model: opts.model, resume: opts.resume || opts.rescore, maxOutputTokens: opts.maxOutputTokens }) : null;
+  const checkpoint = opts.live ? openCheckpoint(checkpointPath(opts), { provider: opts.provider, model: opts.model, resume: opts.resume || opts.rescore, maxOutputTokens: opts.maxOutputTokens, caseSet: opts.caseSet }) : null;
   const answer = answerer(opts, { ...deps, checkpoint, log: (m) => log(`\n  ${m} `) });
   const grounding = await groundingModule();
   const startedAt = new Date().toISOString();
@@ -570,6 +579,7 @@ export async function main(argv, deps = {}) {
     provider: opts.live ? opts.provider : 'mock',
     model: opts.live ? opts.model : 'ideal',
     startedAt,
+    ...(opts.caseSet ? { caseSet: opts.caseSet } : {}),
     ...(opts.rescore ? { rescored: true } : {}),
     complete: !paused,
     ...(paused ? { paused } : {}),
@@ -581,7 +591,7 @@ export async function main(argv, deps = {}) {
   };
   result.acceptance = baselineAcceptance(result);
   const stamp = startedAt.replace(/[:]/g, '').replace('T', '-').slice(0, 17);
-  const file = opts.out ? path.resolve(/\.json$/i.test(opts.out) ? opts.out : `${opts.out}.json`) : path.join(RESULTS_DIR, `${stamp}-${safeName(result.provider)}-${safeName(result.model)}${opts.rescore ? '-rescored' : paused ? '-partial' : ''}.json`);
+  const file = opts.out ? path.resolve(/\.json$/i.test(opts.out) ? opts.out : `${opts.out}.json`) : path.join(RESULTS_DIR, `${stamp}-${safeName(result.provider)}-${safeName(result.model)}${opts.caseSet ? `-${opts.caseSet}` : ''}${opts.rescore ? '-rescored' : paused ? '-partial' : ''}.json`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const summary = `${file.replace(/\.json$/i, '')}.md`;
   // Decision 95: an earlier result of this name is kept under another one.
@@ -592,7 +602,7 @@ export async function main(argv, deps = {}) {
   if (checkpoint && !opts.rescore && !paused && !result.totals.errors) checkpoint.archive(`${file.replace(/\.json$/i, '')}.answers.json`);
   log(`\n${markdownSummary(result).split('## Cases')[0].trim()}\n\nWritten: ${path.relative(ROOT, file)}${kept.length ? ` (the earlier result is kept as ${kept.map((f) => path.basename(f)).join(' and ')})` : ''}\n`);
   if (paused) {
-    process.stderr.write(`Paused at ${paused.caseId}: ${paused.message}\nResume: npm run eval:live -- --provider ${opts.provider} --model ${opts.model} --resume${opts.checkpoint ? ` --checkpoint ${opts.checkpoint}` : ''}\n`);
+    process.stderr.write(`Paused at ${paused.caseId}: ${paused.message}\nResume: npm run eval:live -- --provider ${opts.provider} --model ${opts.model} --resume${opts.caseSet ? ` --case-set ${opts.caseSet}` : ''}${opts.checkpoint ? ` --checkpoint ${opts.checkpoint}` : ''}\n`);
     return 3;
   }
   if (opts.check) {

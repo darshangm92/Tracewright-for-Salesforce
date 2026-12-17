@@ -108,10 +108,11 @@ export function requestKey(req) {
  * @param {string} file
  * Decision 95: refusals are kept as well (`refusals`, by request), so a resumed run neither loses what the provider said
  * nor sends an oversized request again without end; and answers made with another output limit are never mixed in.
- * @param {{provider:string, model:string, resume:boolean, maxOutputTokens?:number|null}} meta
+ * Decision 118: nor are answers of another case set. A checkpoint without `caseSet` belongs to the baseline.
+ * @param {{provider:string, model:string, resume:boolean, maxOutputTokens?:number|null, caseSet?:string}} meta
  */
 export function openCheckpoint(file, meta) {
-  let data = { tool: 'tracewright-eval-checkpoint', version: 1, provider: meta.provider, model: meta.model, ...(meta.maxOutputTokens ? { maxOutputTokens: meta.maxOutputTokens } : {}), answers: {} };
+  let data = { tool: 'tracewright-eval-checkpoint', version: 1, provider: meta.provider, model: meta.model, ...(meta.maxOutputTokens ? { maxOutputTokens: meta.maxOutputTokens } : {}), ...(meta.caseSet ? { caseSet: meta.caseSet } : {}), answers: {} };
   if (!meta.resume && fs.existsSync(file)) {
     throw new Error(`A checkpoint from an unfinished run exists (${path.basename(file)}). Resume it with --resume, or delete the file to start a fresh run.`);
   }
@@ -123,6 +124,9 @@ export function openCheckpoint(file, meta) {
     }
     if ((old.maxOutputTokens || null) !== (meta.maxOutputTokens || null)) {
       throw new Error(`The checkpoint was made with ${old.maxOutputTokens ? `--max-output-tokens ${old.maxOutputTokens}` : 'the default output limit'}. A run keeps its generation settings (decision 95); use the same setting or a new --checkpoint.`);
+    }
+    if ((old.caseSet || 'baseline') !== (meta.caseSet || 'baseline')) {
+      throw new Error(`The checkpoint belongs to the case set "${old.caseSet || 'baseline'}", not to "${meta.caseSet || 'baseline'}". The sets are separate series (decision 117); use the same set or a new --checkpoint.`);
     }
     data = { ...old, answers: old.answers || {} };
   }
