@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-17T00:00:00.000Z",
   "valuesMasked": false,
   "recording": {
-    "id": "617525f1-35ce-4a4a-933e-9d925b02d57b",
+    "id": "22b794d5-4c28-441a-9d2d-42105913a6a6",
     "name": "New Opportunity with a combobox and a lookup, org markup",
     "tags": [
       "eval",
@@ -16,8 +16,8 @@
       "overridden": false
     },
     "lang": "en-US",
-    "startedAt": 1797526134634,
-    "stoppedAt": 1797526137579,
+    "startedAt": 1797534334202,
+    "stoppedAt": 1797534337051,
     "events": [
       {
         "frame": {
@@ -26,9 +26,9 @@
         },
         "framePath": [],
         "fromUrl": "",
-        "id": "fd1b2b0b-23fd-4231-b629-52f5ed3145b1",
+        "id": "e3bb641b-3a7a-460c-9ab5-e1c04385ac65",
         "target": null,
-        "ts": 1797526134634,
+        "ts": 1797534334202,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -39,7 +39,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "b7e47145-2f61-45c5-a311-05e87ff4e73b",
+        "id": "83bc0957-15e9-42a1-9eab-82837aa9767f",
         "lang": "en-US",
         "masked": false,
         "target": {
@@ -112,7 +112,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526134784,
+        "ts": 1797534334408,
         "type": "change",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "Acme - 200 Widgets"
@@ -124,7 +124,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "569c7a2a-eb92-420c-bed7-ca2a347268a4",
+        "id": "2c085a8a-304e-4eee-80f3-f9a7aab8e880",
         "lang": "en-US",
         "masked": false,
         "target": {
@@ -198,7 +198,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526134973,
+        "ts": 1797534334529,
         "type": "change",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "Acme"
@@ -210,7 +210,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "b34aa515-a128-4333-a5b7-166e3ee40a3c",
+        "id": "18130a96-956f-4024-b6e6-0b5ab0eb9fa2",
         "lang": "en-US",
         "target": {
           "accessibleName": "Acme Corp",
@@ -275,7 +275,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526134976,
+        "ts": 1797534334532,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -286,7 +286,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "a9300ea1-87cd-4be6-8dab-0180e8717b58",
+        "id": "7ddf9bba-64c6-4114-bca4-507dd2e4a90a",
         "lang": "en-US",
         "masked": false,
         "target": {
@@ -360,7 +360,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526134978,
+        "ts": 1797534334534,
         "type": "change",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "Acme Corp"
@@ -372,7 +372,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "b1b846d1-7f2e-48f6-9d2e-41a1267867e1",
+        "id": "2bedf33a-07be-4b18-8d09-ba2b12f63fb0",
         "lang": "en-US",
         "target": {
           "accessibleName": "Stage",
@@ -436,7 +436,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526135022,
+        "ts": 1797534334600,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -447,7 +447,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "679a8cdb-27e4-4f7e-933b-28b16cf72a1a",
+        "id": "0f4ea350-dcb6-4b68-bb85-fdcc0e60126e",
         "lang": "en-US",
         "target": {
           "accessibleName": "Qualification",
@@ -512,7 +512,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526135088,
+        "ts": 1797534334659,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -523,7 +523,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "601304f0-6845-47b6-9a4d-e580fbf328bc",
+        "id": "edbef6c3-d77a-4df2-8e6d-b96f2e97c4cc",
         "lang": "en-US",
         "masked": false,
         "target": {
@@ -596,7 +596,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526135135,
+        "ts": 1797534334693,
         "type": "change",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "25000"
@@ -608,7 +608,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "51cc8ef8-4774-4b23-9e15-20d1e3185861",
+        "id": "e1144986-be6a-4dba-b174-d2942c38bbe9",
         "key": "Tab",
         "lang": "en-US",
         "target": {
@@ -681,7 +681,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526135135,
+        "ts": 1797534334694,
         "type": "keydown",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -692,7 +692,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "0c7fb1f9-62e4-4248-94be-aaae8fe0673b",
+        "id": "4fa44cc3-58bb-4b84-8374-11112bc0134a",
         "lang": "en-US",
         "target": {
           "accessibleName": "Save",
@@ -751,25 +751,25 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526135212,
+        "ts": 1797534334741,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
       {
         "auto": true,
-        "durationMs": 501,
+        "durationMs": 507,
         "frame": {
           "frameId": 0,
           "isTop": true,
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "816f6a31-5666-4ec8-94a1-dd49318ca3c6",
+        "id": "acfbc38a-95f9-4787-b396-86206d6ed012",
         "kind": "spinner",
         "lang": "en-US",
         "selector": "lightning-spinner",
         "target": null,
-        "ts": 1797526135214,
+        "ts": 1797534334742,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -780,9 +780,9 @@
         },
         "framePath": [],
         "fromUrl": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
-        "id": "27bf01dc-e879-4d61-951b-2887d9988334",
+        "id": "df6b0b15-55bd-4af1-8988-ab1ca5168c62",
         "target": null,
-        "ts": 1797526135749,
+        "ts": 1797534335274,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
       },
@@ -794,13 +794,13 @@
           "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
         },
         "framePath": [],
-        "id": "14402ad8-0bef-4c7f-bf9c-6942ef5ba5a2",
+        "id": "4324f42c-fe36-4023-be00-4ff73ebbeef7",
         "kind": "toast",
         "lang": "en-US",
         "selector": ".forceToastMessage",
         "target": null,
         "text": "Opportunity \"Acme - 200 Widgets\" was created.",
-        "ts": 1797526135726,
+        "ts": 1797534335261,
         "type": "observe",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view",
         "variant": "success"
@@ -837,7 +837,7 @@
           "tab": "",
           "vfPage": ""
         },
-        "durationMs": 5,
+        "durationMs": 3,
         "fields": [
           {
             "apiName": "Name",
@@ -867,9 +867,9 @@
             "apiName": "StageName",
             "label": "Stage",
             "object": "Opportunity",
-            "readOnly": true,
+            "readOnly": false,
             "required": true,
-            "value": "*Stage --None-- Prospecting Qualification Needs Analysis Proposal Closed Won Closed Lost"
+            "value": "--None--"
           },
           {
             "apiName": "Amount",
@@ -951,7 +951,7 @@
             "text": "Sample deal 14"
           }
         ],
-        "takenAt": 1797526135060,
+        "takenAt": 1797534334625,
         "title": "Fixture CRM, org markup",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -980,7 +980,7 @@
           "tab": "",
           "vfPage": ""
         },
-        "durationMs": 2,
+        "durationMs": 1,
         "fields": [
           {
             "apiName": "Name",
@@ -1038,7 +1038,7 @@
             "text": "Details"
           }
         ],
-        "takenAt": 1797526137564,
+        "takenAt": 1797534337039,
         "title": "Fixture CRM, org markup",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
       }

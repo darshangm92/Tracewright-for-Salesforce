@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-17T00:00:00.000Z",
   "valuesMasked": false,
   "recording": {
-    "id": "8649e54c-4f91-4b69-9a71-4e5c76c6b60c",
+    "id": "d4e62ad7-ae39-4925-902b-440c11d524c0",
     "name": "Required field error, then a successful save, org markup",
     "tags": [
       "eval",
@@ -16,8 +16,8 @@
       "overridden": false
     },
     "lang": "en-US",
-    "startedAt": 1797526146028,
-    "stoppedAt": 1797526149835,
+    "startedAt": 1797534344827,
+    "stoppedAt": 1797534348351,
     "events": [
       {
         "frame": {
@@ -26,9 +26,9 @@
         },
         "framePath": [],
         "fromUrl": "",
-        "id": "daa2696d-97d0-4e0c-b6b0-2ba92cc247d1",
+        "id": "c6c768b3-70f3-4397-aff8-b23813b158e7",
         "target": null,
-        "ts": 1797526146028,
+        "ts": 1797534344827,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/o/Opportunity/list?filterName=Recent"
       },
@@ -39,7 +39,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/list?filterName=Recent"
         },
         "framePath": [],
-        "id": "f19e31a8-1506-489f-9ad8-352e5f5fb99f",
+        "id": "c474fc59-08db-4342-836f-2f11877aa618",
         "lang": "en-US",
         "target": {
           "accessibleName": "New",
@@ -99,7 +99,7 @@
           "title": "New",
           "visible": true
         },
-        "ts": 1797526146406,
+        "ts": 1797534345045,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/list?filterName=Recent"
       },
@@ -111,13 +111,13 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "f1c61d45-8709-47d1-abc9-653661b64943",
+        "id": "e754d5e7-b285-4c21-8298-d43ce74e95b7",
         "kind": "modal",
         "lang": "en-US",
         "selector": "[role=\"dialog\"]:not(#auraError)",
         "target": null,
         "title": "New Opportunity",
-        "ts": 1797526146421,
+        "ts": 1797534345056,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -128,9 +128,9 @@
         },
         "framePath": [],
         "fromUrl": "http://localhost:4312/lightning/o/Opportunity/list?filterName=Recent",
-        "id": "2d08b5a1-3f74-4769-a950-1f9aedc8e30d",
+        "id": "0271db32-3e32-468e-87af-532d10881608",
         "target": null,
-        "ts": 1797526146446,
+        "ts": 1797534345073,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -141,7 +141,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "c15b72c5-4cfa-4640-82da-b055f183ba22",
+        "id": "38022abb-1c77-48bc-9904-11bc2374f623",
         "lang": "en-US",
         "target": {
           "accessibleName": "Save",
@@ -200,25 +200,25 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526146599,
+        "ts": 1797534345131,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
       {
         "auto": true,
-        "durationMs": 505,
+        "durationMs": 506,
         "frame": {
           "frameId": 0,
           "isTop": true,
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "51aa7dd4-e376-4ba0-bec6-a2fa7fb8bc12",
+        "id": "5f7a080c-6e29-4e3c-bcc9-c65752b8fffc",
         "kind": "spinner",
         "lang": "en-US",
         "selector": "lightning-spinner",
         "target": null,
-        "ts": 1797526146601,
+        "ts": 1797534345131,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -231,13 +231,13 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "de4950da-d7d2-45df-9ec8-0653705eb0fb",
+        "id": "0be2e545-057e-415b-88c0-ba3eaab6e1a2",
         "kind": "fieldError",
         "lang": "en-US",
         "selector": ".slds-has-error .slds-form-element__help",
         "target": null,
         "text": "Complete this field.",
-        "ts": 1797526147109,
+        "ts": 1797534345640,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -249,13 +249,13 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "7c8bafd5-2e4c-4890-b8a6-df250d2d111c",
+        "id": "407a279c-fbde-4524-ac79-29d22c304968",
         "kind": "errorSummary",
         "lang": "en-US",
         "selector": "records-record-edit-error",
         "target": null,
         "text": "We hit a snag. Review the errors on this page.",
-        "ts": 1797526147110,
+        "ts": 1797534345640,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -266,7 +266,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "30c8a715-1d83-456f-a076-d176bb9ba63a",
+        "id": "34fcf57e-bd1d-46e8-9cfa-aad09d0ece03",
         "lang": "en-US",
         "masked": false,
         "target": {
@@ -339,7 +339,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526147588,
+        "ts": 1797534346120,
         "type": "change",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "Observed Opp"
@@ -351,7 +351,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "e491dd33-9dac-4901-8d48-26c871d485e0",
+        "id": "5cd7752a-dad6-4d7f-aa30-81fb4fa78a97",
         "lang": "en-US",
         "target": {
           "accessibleName": "Save",
@@ -410,25 +410,25 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526147646,
+        "ts": 1797534346163,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
       {
         "auto": true,
-        "durationMs": 504,
+        "durationMs": 508,
         "frame": {
           "frameId": 0,
           "isTop": true,
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "63005f06-7ded-4653-980c-7536442cd8ce",
+        "id": "850585f1-669d-4c32-9830-39f133d250b7",
         "kind": "spinner",
         "lang": "en-US",
         "selector": "lightning-spinner",
         "target": null,
-        "ts": 1797526147647,
+        "ts": 1797534346163,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -439,9 +439,9 @@
         },
         "framePath": [],
         "fromUrl": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
-        "id": "fd28acac-9bb6-4ebc-8692-816877f21dd9",
+        "id": "116f29b4-cc6c-4b1f-9304-27ad1fa568c8",
         "target": null,
-        "ts": 1797526148178,
+        "ts": 1797534346694,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
       },
@@ -453,13 +453,13 @@
           "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
         },
         "framePath": [],
-        "id": "5c63b0cb-dc3f-4431-90ab-bf2c1ce81c03",
+        "id": "8521b366-c8cf-42a2-8147-16e17d9e49b4",
         "kind": "toast",
         "lang": "en-US",
         "selector": ".forceToastMessage",
         "target": null,
         "text": "Opportunity \"Observed Opp\" was created.",
-        "ts": 1797526148163,
+        "ts": 1797534346682,
         "type": "observe",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view",
         "variant": "success"
@@ -496,7 +496,7 @@
           "tab": "",
           "vfPage": ""
         },
-        "durationMs": 2,
+        "durationMs": 4,
         "fields": [
           {
             "apiName": "Name",
@@ -526,9 +526,9 @@
             "apiName": "StageName",
             "label": "Stage",
             "object": "Opportunity",
-            "readOnly": true,
+            "readOnly": false,
             "required": true,
-            "value": "*Stage --None-- Prospecting Qualification Needs Analysis Proposal Closed Won Closed Lost"
+            "value": "--None--"
           },
           {
             "apiName": "Amount",
@@ -610,7 +610,7 @@
             "text": "Sample deal 14"
           }
         ],
-        "takenAt": 1797526147272,
+        "takenAt": 1797534345913,
         "title": "Fixture CRM, org markup",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -697,7 +697,7 @@
             "text": "Details"
           }
         ],
-        "takenAt": 1797526149824,
+        "takenAt": 1797534348344,
         "title": "Fixture CRM, org markup",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
       }

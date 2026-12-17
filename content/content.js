@@ -1054,6 +1054,30 @@
     return out;
   }
 
+  // SF-05 / owner decision 120: a picklist is a button of role combobox, not a <select> (Stage, read on a Developer Edition org
+  // on 2026-12-17). Its value is the button's own text, never its label, its option list or an error text beside it.
+  const PICKLIST = 'button[role=combobox]';
+
+  function picklistState(button) {
+    return { value: L.cleanText(button.innerText || button.textContent, 200), readOnly: button.disabled || button.getAttribute('aria-disabled') === 'true' };
+  }
+
+  /** SF-05 decision 120 Label and required marker of a picklist outside a field wrapper. */
+  function picklistLabel(button) {
+    const ids = (button.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    const root = /** @type {Document|ShadowRoot} */ (button.getRootNode());
+    const parts = ids.length ? ids.map((id) => root.getElementById(id)).filter(Boolean) : Array.from(button.labels || []);
+    let label = L.labelText(button);
+    // A label that holds the button, or names it as a part, ends with the chosen value: that is not label text (SEC-02).
+    if (parts.some((n) => n.contains(button))) {
+      const own = L.cleanText(button.textContent);
+      const at = own ? label.lastIndexOf(own) : -1;
+      if (at >= 0) label = L.cleanText(label.slice(0, at) + label.slice(at + own.length));
+    }
+    return { label, required: button.getAttribute('aria-required') === 'true' || parts.some((n) => matchesAny(n, state.cfg.field.required)) };
+  }
+
+  /** SF-05 The value of one field wrapper, and the control it was read from: `input`, or `picklist` (decision 120). */
   function fieldValue(container) {
     const input = container.querySelector('input:not([type=hidden]),select,textarea');
     if (input) {
@@ -1063,6 +1087,8 @@
       if (input.type === 'checkbox' || input.type === 'radio') return { value: input.checked ? 'checked' : 'unchecked', input };
       return { value: input.value, input };
     }
+    const picklist = Array.from(container.querySelectorAll(PICKLIST)).find(visible);
+    if (picklist) return { value: picklistState(picklist).value, input: null, picklist };
     for (const sel of state.cfg.field.value) {
       const v = container.querySelector(sel);
       if (v) return { value: L.cleanText(v.innerText || v.textContent, 200), input: null };
@@ -1081,6 +1107,7 @@
     const fields = [];
     const seen = new Set();
     const covered = new Set();
+    const wrapped = new Map(); // field wrapper name -> the label it is listed with
     for (const r of roots) {
       let list;
       try { list = r.querySelectorAll(`[${attr}^="${L.cssAttr(cfg.recordFieldPrefix)}"]`); } catch { continue; }
@@ -1099,33 +1126,38 @@
           const l = c.querySelector(sel);
           if (l) { label = L.cleanText(l.innerText || l.textContent).replace(/^\*\s*/, ''); break; }
         }
-        const { value, input } = fieldValue(c);
-        if (input) covered.add(input);
-        const readOnly = input ? !!(input.readOnly || input.disabled) : !matchesAny(c, cfg.field.editButton);
+        const { value, input, picklist } = fieldValue(c);
+        if (input || picklist) covered.add(input || picklist);
+        wrapped.set(tsn, label);
+        const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : !matchesAny(c, cfg.field.editButton);
         const required = matchesAny(c, cfg.field.required);
         const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive);
         fields.push({ label, apiName, object, required, readOnly, value: sensitive ? M.MASKED : L.cleanText(value, 200) });
       }
     }
-    // Fallback: labelled form controls outside data-target-selection-name containers (forms, modals).
+    // Fallback: labelled form controls outside data-target-selection-name containers (forms, modals), picklists included.
     for (const r of roots) {
       let list;
-      try { list = r.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=submit]),select,textarea'); } catch { continue; }
+      try { list = r.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=submit]),select,textarea,' + PICKLIST); } catch { continue; }
       for (const input of list) {
         if (fields.length >= 120) return fields;
         if (covered.has(input) || !visible(input)) continue;
-        const label = L.labelText(input);
+        const picklist = input.matches(PICKLIST) ? { ...picklistState(input), ...picklistLabel(input) } : null;
+        const label = picklist ? picklist.label : L.labelText(input);
         if (!label) continue;
+        // Decision 120: a picklist inside a wrapper that is already listed under this label is the same field.
+        const box = picklist && input.closest(`[${attr}]`);
+        if (box && wrapped.get(box.getAttribute(attr)) === label) continue;
         const key = 'label:' + label;
         if (seen.has(key)) continue;
         seen.add(key);
-        let value = input.value;
+        let value = picklist ? picklist.value : input.value;
         if (input.tagName === 'SELECT') value = Array.from(input.selectedOptions || []).map((o) => L.cleanText(o.textContent)).join(', ');
         if (input.type === 'checkbox' || input.type === 'radio') value = input.checked ? 'checked' : 'unchecked';
         const sensitive = M.isSensitiveField({ inputType: input.type, name: input.name, id: input.id, label }, state.sensitive);
         fields.push({
-          label, apiName: '', object: '', required: !!(input.required || input.getAttribute('aria-required') === 'true'),
-          readOnly: !!(input.readOnly || input.disabled), value: sensitive ? M.MASKED : L.cleanText(value, 200),
+          label, apiName: '', object: '', required: picklist ? picklist.required : !!(input.required || input.getAttribute('aria-required') === 'true'),
+          readOnly: picklist ? picklist.readOnly : !!(input.readOnly || input.disabled), value: sensitive ? M.MASKED : L.cleanText(value, 200),
         });
       }
     }

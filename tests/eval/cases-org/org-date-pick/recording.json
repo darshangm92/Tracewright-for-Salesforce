@@ -4,7 +4,7 @@
   "exportedAt": "2026-12-17T00:00:00.000Z",
   "valuesMasked": false,
   "recording": {
-    "id": "2233e7cd-90ce-4634-b1ec-ea2f1b275c94",
+    "id": "e3cd1a83-0af9-4375-97b2-7f038c7ef843",
     "name": "Close date picked from the calendar, org markup",
     "tags": [
       "eval",
@@ -16,8 +16,8 @@
       "overridden": false
     },
     "lang": "en-US",
-    "startedAt": 1797526140422,
-    "stoppedAt": 1797526143179,
+    "startedAt": 1797534339648,
+    "stoppedAt": 1797534342290,
     "events": [
       {
         "frame": {
@@ -26,9 +26,9 @@
         },
         "framePath": [],
         "fromUrl": "",
-        "id": "95459840-a86d-4654-a263-f0505604a02d",
+        "id": "a7aa899d-9f7c-4e38-916e-3ec8f10527e1",
         "target": null,
-        "ts": 1797526140422,
+        "ts": 1797534339648,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -39,7 +39,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "e776b513-da1a-4caa-b9e7-9916fd4dbaa3",
+        "id": "6e361dc8-e42e-4038-8a65-70cec0dded73",
         "lang": "en-US",
         "masked": false,
         "target": {
@@ -112,7 +112,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526140751,
+        "ts": 1797534339920,
         "type": "change",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "Renewal 2027"
@@ -125,7 +125,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "008a5c48-e358-4e56-9b80-1f64ca691528",
+        "id": "3e9ddcd9-2abc-4914-be37-17e0208cb9a1",
         "lang": "en-US",
         "masked": false,
         "pickerClicks": 1,
@@ -199,7 +199,7 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526140872,
+        "ts": 1797534340069,
         "type": "pickDate",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
         "value": "12/15/2026"
@@ -211,7 +211,7 @@
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "7d4dc749-fd43-4311-807f-c2f4d41105b8",
+        "id": "912e715c-deea-4426-b956-8adc50dabef5",
         "lang": "en-US",
         "target": {
           "accessibleName": "Save",
@@ -270,25 +270,25 @@
           "title": "",
           "visible": true
         },
-        "ts": 1797526140935,
+        "ts": 1797534340118,
         "type": "click",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
       {
         "auto": true,
-        "durationMs": 501,
+        "durationMs": 508,
         "frame": {
           "frameId": 0,
           "isTop": true,
           "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
         },
         "framePath": [],
-        "id": "bbbdfbc5-eea4-4f06-a343-d3db8a71f87b",
+        "id": "40243692-c042-4564-a00a-e0419492bafb",
         "kind": "spinner",
         "lang": "en-US",
         "selector": "lightning-spinner",
         "target": null,
-        "ts": 1797526140936,
+        "ts": 1797534340119,
         "type": "observe",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -299,9 +299,9 @@
         },
         "framePath": [],
         "fromUrl": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1",
-        "id": "c42c69d9-f051-42c6-b6b1-7d1df216b959",
+        "id": "3fc1b3c0-60a1-4265-8f45-1d260c3916fb",
         "target": null,
-        "ts": 1797526141458,
+        "ts": 1797534340650,
         "type": "navigate",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
       },
@@ -313,13 +313,13 @@
           "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
         },
         "framePath": [],
-        "id": "39aa0f19-870d-45db-92f4-45598e54a9af",
+        "id": "84142889-c888-4346-ba50-ec59ebe04ece",
         "kind": "toast",
         "lang": "en-US",
         "selector": ".forceToastMessage",
         "target": null,
         "text": "Opportunity \"Renewal 2027\" was created.",
-        "ts": 1797526141449,
+        "ts": 1797534340637,
         "type": "observe",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view",
         "variant": "success"
@@ -356,7 +356,7 @@
           "tab": "",
           "vfPage": ""
         },
-        "durationMs": 4,
+        "durationMs": 5,
         "fields": [
           {
             "apiName": "Name",
@@ -386,9 +386,9 @@
             "apiName": "StageName",
             "label": "Stage",
             "object": "Opportunity",
-            "readOnly": true,
+            "readOnly": false,
             "required": true,
-            "value": "*Stage --None-- Prospecting Qualification Needs Analysis Proposal Closed Won Closed Lost"
+            "value": "--None--"
           },
           {
             "apiName": "Amount",
@@ -470,7 +470,7 @@
             "text": "Sample deal 14"
           }
         ],
-        "takenAt": 1797526141061,
+        "takenAt": 1797534340079,
         "title": "Fixture CRM, org markup",
         "url": "http://localhost:4312/lightning/o/Opportunity/new?count=1&useRecordTypeCheck=1"
       },
@@ -557,7 +557,7 @@
             "text": "Details"
           }
         ],
-        "takenAt": 1797526143165,
+        "takenAt": 1797534342282,
         "title": "Fixture CRM, org markup",
         "url": "http://localhost:4312/lightning/r/Opportunity/006Hn00000QrStUIAZ/view"
       }
