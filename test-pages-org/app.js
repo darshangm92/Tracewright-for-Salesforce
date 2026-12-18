@@ -91,7 +91,8 @@
    * div[role=listitem] with data-target-selection-name (all 27 layout fields have one), and a span. Simplified: the org has
    * more hosts between them (records-record-layout-row, records-record-layout-base-input with data-input-element-id,
    * records-record-picklist, sfa-input-* and others), which are left out here.
-   * FILLED IN: the span's class on every field but Opportunity Name, and all of it for Case.
+   * FILLED IN: the span's class on every field but Opportunity Name and Stage (Stage: check B, 2026-12-18), and all of it
+   * for Case.
    */
   const item = (object, api, label, inner) => `<records-record-layout-item field-label="${label}">
       <div role="listitem" data-target-selection-name="sfdc:RecordField.${object}.${api}"><span class="test-id__field-value">${inner}</span></div></records-record-layout-item>`;
@@ -124,21 +125,27 @@
   /**
    * SEEN: Stage: its label and button, the field's name as the button's aria-label, and a hidden 0x0 listbox with the same
    * aria-label. Case Status and Case Origin: only that the marker is not hidden and that the button has such an aria-label.
-   * FILLED IN: everything else of the two Case fields, copied from Stage; the options; whether the options are in the page
-   * while the list is closed; and how it is closed (app.css). Owner decision 119: not checked on the org. So nothing about
-   * options or closed lists may be concluded from this page.
+   * SEEN on 2026-12-18 (check B, owner decision 127), for Stage: the closed list is inside the field's wrapper,
+   * display:none, visibility:hidden, 0x0 (app.css); it holds no option before the list is first opened and keeps its
+   * options after it is closed; the wrapper holds no input, select or textarea and one .test-id__field-value.
+   * FILLED IN: everything else of the two Case fields, copied from Stage; the options' texts and their number (the org's
+   * Stage list kept 11, this one has 6); the open list. Not imitated: on the org the wrapper's text grew from 15 to 42
+   * characters after the list was opened and closed, from something that was not read.
    */
+  const listValues = {}; // listbox id -> its options, put into the list when it is first opened
   function picklist(object, api, label, values, { required = false } = {}) {
     const n = nextId();
+    listValues[`dropdown-element-${n}`] = values;
     return item(object, api, label, `<lightning-combobox>
       <label class="slds-form-element__label" part="label" for="combobox-button-${n}">${required ? marker(false) : ''}${label}</label>
       <lightning-base-combobox><button class="slds-combobox__input slds-input_faux" id="combobox-button-${n}" type="button" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="${label}"${required ? ' aria-required="true"' : ''} aria-disabled="false" data-value="--None--" aria-controls="dropdown-element-${n}" aria-describedby="help-text-${n}">--None--</button>
-      <div id="dropdown-element-${n}" role="listbox" aria-label="${label}">${values.map((v) => `<div role="option" data-value="${v}"><span>${v}</span></div>`).join('')}</div></lightning-base-combobox></lightning-combobox>`);
+      <div id="dropdown-element-${n}" role="listbox" aria-label="${label}"></div></lightning-base-combobox></lightning-combobox>`);
   }
 
   /**
    * SEEN: Account Name: an input of role combobox, aria-label next to a label, placeholder, and a hidden 0x0 listbox with the
-   * same aria-label. FILLED IN: what the list holds, and how it is closed.
+   * same aria-label; on 2026-12-18 (check C, decision 127) that closed list was display:none. FILLED IN: what the list
+   * holds, and the rest of how it is closed (app.css, copied from Stage).
    */
   function lookup(object, api, label, placeholder) {
     const n = nextId();
@@ -162,7 +169,11 @@
     const open = (control, list, yes) => { list.classList.toggle('open', yes); control.setAttribute('aria-expanded', String(yes)); };
     box.querySelectorAll('button[role=combobox]').forEach((b) => {
       const list = b.nextElementSibling;
-      b.addEventListener('click', () => open(b, list, !list.classList.contains('open')));
+      b.addEventListener('click', () => {
+        // SEEN (check B): empty until it is first opened, then the options stay.
+        if (!list.children.length) list.innerHTML = (listValues[list.id] || []).map((v) => `<div role="option" data-value="${v}"><span>${v}</span></div>`).join('');
+        open(b, list, !list.classList.contains('open'));
+      });
       list.addEventListener('click', (e) => {
         const o = e.target.closest('[role=option]');
         if (!o) return;

@@ -1247,6 +1247,28 @@
   }
 
   /**
+   * SF-05 decision 124 The field wrappers of the page, those inside a visible dialog first (the last dialog first), then
+   * the rest in page order. An Edit dialog over a record page holds the values being edited; the page behind still shows
+   * the old ones, and it comes first in the page (org check A, decision 127).
+   */
+  function wrappersDialogFirst(roots) {
+    const cfg = state.cfg;
+    const all = [];
+    for (const r of roots) {
+      try { all.push(...r.querySelectorAll(`[${cfg.selectionNameAttr}^="${L.cssAttr(cfg.recordFieldPrefix)}"]`)); } catch { /* skip this root */ }
+    }
+    const modal = ((cfg.observe && cfg.observe.modal) || []).join(',');
+    if (!modal) return all;
+    const dialogs = [];
+    for (const r of roots) {
+      try { for (const d of r.querySelectorAll(modal)) if (visible(d)) dialogs.push(d); } catch { /* skip this root */ }
+    }
+    if (!dialogs.length) return all;
+    const rank = (c) => { const i = dialogs.indexOf(L.closestDeep(c, modal)); return i < 0 ? dialogs.length : dialogs.length - 1 - i; };
+    return all.map((c, i) => ({ c, i, k: rank(c) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.c);
+  }
+
+  /**
    * SEC-02 decision 125 "Mask all typed values" also covers the value an editable control shows in the snapshot (typed
    * text, a chosen option of a select or picklist). Checkboxes and radios stay as they are, as their `check` steps do.
    */
@@ -1263,32 +1285,33 @@
     const seen = new Set();
     const covered = new Set();
     const wrapped = new Map(); // field wrapper name -> the label it is listed with
-    for (const r of roots) {
-      let list;
-      try { list = r.querySelectorAll(`[${attr}^="${L.cssAttr(cfg.recordFieldPrefix)}"]`); } catch { continue; }
-      for (const c of list) {
-        if (fields.length >= 120) return fields;
-        if (!visible(c)) continue;
-        const tsn = c.getAttribute(attr);
-        if (seen.has(tsn)) continue;
-        seen.add(tsn);
-        const rest = tsn.slice(cfg.recordFieldPrefix.length);
-        const dot = rest.indexOf('.');
-        const object = dot > 0 ? rest.slice(0, dot) : '';
-        const apiName = dot > 0 ? rest.slice(dot + 1) : rest;
-        let label = '';
-        for (const sel of cfg.field.label) {
-          const l = c.querySelector(sel);
-          if (l) { label = L.cleanText(l.innerText || l.textContent).replace(/^\*\s*/, ''); break; }
-        }
-        const { value, input, picklist } = fieldValue(c);
-        if (input || picklist) covered.add(input || picklist);
-        wrapped.set(tsn, label);
-        const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : !matchesAny(c, cfg.field.editButton);
-        const required = matchesAny(c, cfg.field.required);
-        const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive) || typedMasked(input || picklist, readOnly);
-        fields.push({ label, apiName, object, required, readOnly, value: sensitive ? M.MASKED : L.cleanText(value, 200) });
+    for (const c of wrappersDialogFirst(roots)) {
+      if (fields.length >= 120) return fields;
+      if (!visible(c)) continue;
+      const tsn = c.getAttribute(attr);
+      if (seen.has(tsn)) {
+        // Decision 124: the same field again (the page behind a dialog, or an earlier dialog): its controls are not
+        // listed a second time by the fallback below.
+        for (const x of c.querySelectorAll('input,select,textarea,' + PICKLIST)) covered.add(x);
+        continue;
       }
+      seen.add(tsn);
+      const rest = tsn.slice(cfg.recordFieldPrefix.length);
+      const dot = rest.indexOf('.');
+      const object = dot > 0 ? rest.slice(0, dot) : '';
+      const apiName = dot > 0 ? rest.slice(dot + 1) : rest;
+      let label = '';
+      for (const sel of cfg.field.label) {
+        const l = c.querySelector(sel);
+        if (l) { label = L.cleanText(l.innerText || l.textContent).replace(/^\*\s*/, ''); break; }
+      }
+      const { value, input, picklist } = fieldValue(c);
+      if (input || picklist) covered.add(input || picklist);
+      wrapped.set(tsn, label);
+      const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : !matchesAny(c, cfg.field.editButton);
+      const required = matchesAny(c, cfg.field.required);
+      const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive) || typedMasked(input || picklist, readOnly);
+      fields.push({ label, apiName, object, required, readOnly, value: sensitive ? M.MASKED : L.cleanText(value, 200) });
     }
     // Fallback: labelled form controls outside data-target-selection-name containers (forms, modals), picklists included.
     for (const r of roots) {

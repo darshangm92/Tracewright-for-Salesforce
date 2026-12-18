@@ -18,10 +18,10 @@ records-record-layout-item { display: block; padding: 8px; border-bottom: 1px so
 .slds-required { color: #b42318; text-decoration: none; }
 .slds-has-error input { border-color: #b42318; }
 .slds-form-element__help { color: #b42318; }
-/* SEEN: the closed list of a combobox is in the page with a 0x0 box. FILLED IN (decision 119): how it gets that box. With
-   this rule its options stay in the accessibility tree; with display:none or visibility:hidden they would not. */
-[role=listbox] { width: 0; height: 0; overflow: hidden; }
-[role=listbox].open { width: 260px; height: auto; border: 1px solid #98a2b3; background: #fff; }
+/* SEEN on 2026-12-18 (check B for Stage, check C for Stage and Account Name, decision 127): a closed list is display:none,
+   0x0; Stage's is also visibility:hidden, overflow:visible. FILLED IN: how an open list looks. */
+[role=listbox] { display: none; visibility: hidden; }
+[role=listbox].open { display: block; visibility: visible; width: 260px; border: 1px solid #98a2b3; background: #fff; }
 [role=option] { padding: 4px 8px; cursor: pointer; }
 /* SEEN: lightning-calendar has a 0x0 box; the picker inside it is drawn. FILLED IN: how. */
 lightning-calendar { display: block; width: 0; height: 0; }

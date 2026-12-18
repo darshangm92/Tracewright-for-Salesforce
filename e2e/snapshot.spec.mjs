@@ -99,12 +99,38 @@ test('SF-05 decision 120 no picklist is listed twice, none without a label, and 
   const show = async (html) => { await page.evaluate((h) => { document.body.innerHTML = h; }, html); return (await fields(sw, tabId)).map((f) => [f.label, f.apiName, f.readOnly, f.value]); };
   // A wrapper with an input and a picklist of the same name: the input is the field.
   expect(await show(wrapper('WhatId', 'Related To', `<input value="Acme"><label for="k">Related To</label>${pick('Accounts', 'id="k"')}`))).toEqual([['Related To', 'WhatId', false, 'Acme']]);
-  // The same field in a second wrapper, as in an Edit dialog over the record page.
-  expect(await show(`${wrapper('Status', 'Status', 'New')}<div role="dialog">${wrapper('Status', 'Status', `<label for="s">Status</label>${pick('Closed', 'id="s"')}`)}</div>`)).toEqual([['Status', 'Status', true, 'New']]);
+  // The same field in a second wrapper, as in an Edit dialog over the record page. Decision 124: the dialog's value.
+  expect(await show(`${wrapper('Status', 'Status', 'New')}<div role="dialog">${wrapper('Status', 'Status', `<label for="s">Status</label>${pick('Closed', 'id="s"')}`)}</div>`)).toEqual([['Status', 'Status', false, 'Closed']]);
   // Two picklists with one label outside any wrapper: once, as for inputs. Without a label: not at all.
   expect(await show(`<label for="a">Origin</label>${pick('Web', 'id="a"')}<label for="b">Origin</label>${pick('Phone', 'id="b"')}${pick('10')}`)).toEqual([['Origin', '', false, 'Web']]);
   // A label that contains the button, or names it as a part: the value does not become part of the label.
   expect(await show(`<label>Language ${pick('English')}</label><span id="l">Time Zone</span>${pick('UTC', 'id="z" aria-labelledby="l z"')}`)).toEqual([['Language', '', false, 'English'], ['Time Zone', '', false, 'UTC']]);
   // A hidden copy does not count.
   expect(await show(`<div style="display:none"><label for="h">Origin</label>${pick('Web', 'id="h"')}</div>`)).toEqual([]);
+});
+
+/** Invented: a record page field as Details shows it (no control), and the same field in an Edit dialog. */
+const shown = (object, api, label, value) => `<div data-target-selection-name="sfdc:RecordField.${object}.${api}"><span class="test-id__field-label">${label}</span><span class="test-id__field-value"><lightning-formatted-text>${value}</lightning-formatted-text></span><button title="Edit ${label}">Edit</button></div>`;
+const editText = (object, api, label, value, id) => `<div data-target-selection-name="sfdc:RecordField.${object}.${api}"><label class="slds-form-element__label" for="${id}">${label}</label><input id="${id}" name="${api}" value="${value}"></div>`;
+const editPick = (object, api, label, value, id) => `<div data-target-selection-name="sfdc:RecordField.${object}.${api}"><label class="slds-form-element__label" for="${id}">${label}</label>${pick(value, `id="${id}" aria-label="${label}"`)}</div>`;
+const RECORD_PAGE = [['Name', 'Opportunity Name', 'Old deal'], ['StageName', 'Stage', 'Prospecting'], ['CloseDate', 'Close Date', '12/01/2026'], ['Amount', 'Amount', '5000']]
+  .map(([api, label, value]) => shown('Opportunity', api, label, value)).join('');
+const editDialog = (attrs, name, stage, date) => `<div role="dialog" aria-label="Edit deal" ${attrs}>${editText('Opportunity', 'Name', 'Opportunity Name', name, 'n')}${editPick('Opportunity', 'StageName', 'Stage', stage, 'st')}${editText('Opportunity', 'CloseDate', 'Close Date', date, 'cd')}</div>`;
+
+test('SF-05 decision 124 an Edit dialog over the record page: its fields come first, once, with the dialog\'s values', async ({ context, sw }) => {
+  const { page, tabId } = await openFixture(context, sw, '/errors');
+  const show = async (html) => { await page.evaluate((h) => { document.body.innerHTML = h; }, html); return (await fields(sw, tabId)).map(row); };
+  // Org check A (decision 127): the record page's wrappers come first in the page, the dialog's after them.
+  expect(await show(RECORD_PAGE + editDialog('', 'New deal', 'Closed Won', '12/24/2026')), 'one dialog').toEqual([
+    ['Opportunity Name', 'Name', false, false, 'New deal'], ['Stage', 'StageName', false, false, 'Closed Won'], ['Close Date', 'CloseDate', false, false, '12/24/2026'],
+    ['Amount', 'Amount', false, false, '5000']]);
+  // A hidden dialog changes nothing: the record page as Details shows it.
+  const details = [['Opportunity Name', 'Name', false, false, 'Old deal'], ['Stage', 'StageName', false, false, 'Prospecting'], ['Close Date', 'CloseDate', false, false, '12/01/2026'], ['Amount', 'Amount', false, false, '5000']];
+  expect(await show(RECORD_PAGE), 'no dialog').toEqual(details);
+  expect(await show(RECORD_PAGE + editDialog('style="display:none"', 'New deal', 'Closed Won', '12/24/2026')), 'hidden dialog').toEqual(details);
+  // Two dialogs: the last one comes first; what only the first has follows.
+  const second = `<div role="dialog" aria-label="Quick edit">${editText('Opportunity', 'Name', 'Opportunity Name', 'Newest deal', 'n2')}</div>`;
+  expect(await show(RECORD_PAGE + editDialog('', 'New deal', 'Closed Won', '12/24/2026') + second), 'two dialogs').toEqual([
+    ['Opportunity Name', 'Name', false, false, 'Newest deal'], ['Stage', 'StageName', false, false, 'Closed Won'], ['Close Date', 'CloseDate', false, false, '12/24/2026'],
+    ['Amount', 'Amount', false, false, '5000']]);
 });

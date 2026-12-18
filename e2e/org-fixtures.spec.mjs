@@ -1,7 +1,8 @@
 // Owner decisions 117 and 118: the org fixtures (test-pages-org/) keep the counts that were read on a Developer Edition org
 // on 2026-12-17, each in the place it was read for (the page, the dialog, the five fields). If a page changes so that one
 // differs, the page is wrong, not the number. The pages were built to give these numbers, so this says nothing new about
-// the org; it keeps the pages honest. What was not read is not asserted here: above all how a closed list is hidden.
+// the org; it keeps the pages honest. What was not read is not asserted here. How Stage's closed list is hidden was read on
+// 2026-12-18 (check B, owner decision 127) and is asserted below.
 import { test, expect, openFixture } from './fixtures.mjs';
 import { compareEveryName, withoutSize } from './accname-compare.mjs';
 import { startOrgFixtureServer } from '../tools/fixture-server-org.mjs';
@@ -74,17 +75,43 @@ for (const pathname of [NEW, '/lightning/o/Opportunity/list?filterName=Recent', 
   });
 }
 
-test('AUTO-08 decisions 118 and 123 elements without a size: the extension still counts them as visible, Playwright does not', async ({ context, sw }) => {
+test('AUTO-08 decisions 118, 123 and 127 elements without a size: the extension still counts them as visible, Playwright does not', async ({ context, sw }) => {
   // The difference that boxRule leaves out above. If this list changes, the open question of decision 123 has changed too.
+  // Decision 127: the closed lists are display:none, as read on the org (checks B and C), so they are no longer on it; on
+  // the org, too, the extension did not count them. The zero-height column headers it did count (check C).
   const { page, tabId } = await openFixture(context, sw, NEW, base);
   await expect(page.getByRole('dialog', { name: 'New Opportunity', exact: true })).toBeVisible();
   expect(await withoutSize(sw, tabId)).toEqual([
     'columnheader Account Name', 'columnheader Close Date', 'columnheader Opportunity Name', 'columnheader Stage',
-    'listbox Account Name', 'listbox Stage',
     'row Opportunity Name Account Name Stage Close Date',
   ]);
-  for (const [role, name] of [['columnheader', 'Stage'], ['listbox', 'Stage'], ['listbox', 'Account Name']]) {
+  for (const [role, name, n] of [['columnheader', 'Stage', 1], ['listbox', 'Stage', 0], ['listbox', 'Account Name', 0]]) {
     const l = page.getByRole(role, { name, exact: true });
-    expect([await l.count(), await l.filter({ visible: true }).count()], `${role} ${name}`).toEqual([1, 0]);
+    expect([await l.count(), await l.filter({ visible: true }).count()], `${role} ${name}`).toEqual([n, 0]);
   }
+});
+
+test('decision 127 check B: Stage\'s closed list as it was read on the org, before and after it was opened', async ({ context, sw }) => {
+  const { page } = await openFixture(context, sw, NEW, base);
+  const field = page.locator('[role=dialog] [data-target-selection-name$=".StageName"]');
+  await expect(field).toBeVisible();
+  // The same reads as the owner's console line (no field values).
+  const read = () => field.evaluate((c) => {
+    const b = c.querySelector('button[role=combobox]');
+    const l = c.querySelector('[role=listbox]');
+    const s = l && getComputedStyle(l);
+    const r = l && l.getBoundingClientRect();
+    return { controls: c.querySelectorAll('input,select,textarea').length, wrapperClass: c.querySelectorAll('.test-id__field-value').length, expanded: b.getAttribute('aria-expanded'),
+      listFound: !!l, listDisplay: s.display, listVisibility: s.visibility, listOverflow: s.overflow, listSize: `${r.width}x${r.height}`, options: l.querySelectorAll('[role=option]').length };
+  });
+  const closed = { controls: 0, wrapperClass: 1, expanded: 'false', listFound: true, listDisplay: 'none', listVisibility: 'hidden', listOverflow: 'visible', listSize: '0x0' };
+  expect(await read(), 'B1, before it was opened').toEqual({ ...closed, options: 0 });
+  const stage = page.getByRole('combobox', { name: 'Stage', exact: true });
+  await stage.click();
+  await expect(stage).toHaveAttribute('aria-expanded', 'true');
+  await stage.click();
+  await expect(stage).toHaveAttribute('aria-expanded', 'false');
+  // The org's list kept 11 options; this one has the 6 FILLED IN values, and keeps them.
+  expect(await read(), 'B2, after it was opened and closed').toEqual({ ...closed, options: 6 });
+  await expect(stage).toHaveText('--None--');
 });
