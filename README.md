@@ -345,9 +345,10 @@ Everything stays in this Chrome profile:
   sensitive fields blacked out before the image is stored: inputs, picklist buttons and lookups, their open lists,
   multi-select lists and rich text, also when a field is sensitive by its API name only, inside open and closed shadow
   roots, and whole frames that hold such a field. With "Mask all typed values" every editable value and every open list
-  is blacked out. The page is read just before and just after the capture; when it moved in between, is pinch-zoomed,
-  has too many fields to check, or shows a frame from another site that the recorder cannot read, **no screenshot is
-  stored** and the step says why. Other names, emails and amounts on the page (outside fields) stay visible. Downloads
+  is blacked out. The page is read just before and just after the capture; when it moved in between, another tab was
+  shown in the window at any moment in between (even away and back), a frame holding a masked field moved or was
+  replaced, the page is pinch-zoomed, has too many fields to check, or shows a frame from another site that the
+  recorder cannot read, **no screenshot is stored** and the step says why. Other names, emails and amounts on the page (outside fields) stay visible. Downloads
   are the stored image itself. They are kept until the size cap (200 MB) or age cap (30 days) in **Settings > Data** removes
   the oldest, or you delete them. Screenshots need Chrome's "access to all sites" permission, asked for only when you
   turn them on (owner decision 38); turning them off removes it again unless "Record on any site" needs it.

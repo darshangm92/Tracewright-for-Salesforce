@@ -53,3 +53,21 @@ test('REC-09 decision 130 redactionPlan: the boxes to black out, or the reason t
   // Every reason has words for the step list.
   for (const k of ['moved', 'scale', 'zoom', 'tooMany', 'unreadableFrame']) assert.match(SKIP_TEXT[k], /^no screenshot \(/, k);
 });
+
+test('REC-09 decision 130 frameBoundsCheck: each sensitive frame keeps its identity and outer bounds between the reads', async () => {
+  const { frameBoundsCheck } = await import('../shared/screenshots.js');
+  const f = (over = {}) => ({ frameId: 4, selector: 'iframe[name="inner"]', rect: { x: 0, y: 0, w: 400, h: 200 }, matches: 1, ...over });
+  assert.equal(frameBoundsCheck([f()], [f()]), '');
+  assert.equal(frameBoundsCheck([], []), '');
+  assert.equal(frameBoundsCheck([f()], [f({ rect: { x: 0, y: 0.4, w: 400, h: 200 } })]), '', 'sub-pixel noise');
+  assert.equal(frameBoundsCheck([f()], [f({ rect: { x: 0, y: 140, w: 400, h: 200 } })]), 'frameMoved');
+  assert.equal(frameBoundsCheck([f()], [f({ rect: { x: 0, y: 0, w: 400, h: 260 } })]), 'frameMoved', 'resized');
+  assert.equal(frameBoundsCheck([f()], [f({ frameId: 9 })]), 'frameMoved', 'another frame behind the same selector');
+  assert.equal(frameBoundsCheck([f()], []), 'frameMoved', 'gone');
+  assert.equal(frameBoundsCheck([], [f()]), 'frameMoved', 'came');
+  assert.equal(frameBoundsCheck([f()], [f({ selector: 'iframe[name="other"]' })]), 'frameMoved');
+  // The selector must name exactly one element in the top document, or the frame cannot be placed.
+  assert.equal(frameBoundsCheck([f({ matches: 2 })], [f({ matches: 2 })]), 'maskedFrame');
+  assert.equal(frameBoundsCheck([f()], [f({ rect: null })]), 'maskedFrame');
+  for (const k of ['tabChanged', 'frameMoved']) assert.match(SKIP_TEXT[k], /^no screenshot \(/, k);
+});

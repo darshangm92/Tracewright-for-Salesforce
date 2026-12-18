@@ -200,3 +200,85 @@ test.describe('with access to all sites', () => {
     }
   });
 });
+
+/** All screenshot images stored, as event ids (decision 130 follow-up: an omitted capture leaves none). */
+function storedShotIds(panel) {
+  return panel.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('tracewright');
+    req.onsuccess = () => { const g = req.result.transaction('shots').objectStore('shots').getAllKeys(); g.onsuccess = () => resolve(g.result); };
+  }));
+}
+
+/**
+ * Force a race in the worker: wrap chrome.tabs.captureVisibleTab so that something happens around the real capture.
+ * The product code is not changed; only the timing that a user or the page could cause is made certain.
+ */
+function wrapCapture(sw, kind, args) {
+  return sw.evaluate(({ kind, args }) => {
+    const orig = chrome.tabs.captureVisibleTab.bind(chrome.tabs);
+    const pause = () => new Promise((r) => setTimeout(r, 150));
+    chrome.tabs.captureVisibleTab = async (w, o) => {
+      if (kind === 'awayDuring') {
+        // Another tab is active while the image is taken; the recorded tab is back before the second read.
+        await chrome.tabs.update(args.other, { active: true });
+        await pause();
+        try { return await orig(w, o); } finally { await chrome.tabs.update(args.target, { active: true }); await pause(); }
+      }
+      if (kind === 'awayBefore') {
+        // Away and back before the image is taken: the image is of the right tab, but the interval was not quiet.
+        await chrome.tabs.update(args.other, { active: true });
+        await pause();
+        await chrome.tabs.update(args.target, { active: true });
+        await pause();
+        return orig(w, o);
+      }
+      if (kind === 'moveFrame') {
+        // The sensitive frame moves between the read before and the capture, and stays there.
+        await chrome.scripting.executeScript({ target: { tabId: args.target }, func: () => { document.querySelector('iframe[name="inner"]').style.marginTop = '140px'; } });
+        await pause();
+        return orig(w, o);
+      }
+      return orig(w, o);
+    };
+  }, { kind, args });
+}
+
+test.describe('decision 130 follow-up: races during the capture', () => {
+  test.use({ allUrls: true });
+
+  for (const kind of ['awayDuring', 'awayBefore']) {
+    test(`REC-09 decision 130 the window's active tab changes during the capture interval (${kind}): nothing stored, reason given`, async ({ context, sw, extensionId, consoleErrors }) => {
+      // A distinct URL: openFixture finds its tab by URL.
+      const other = await openFixture(context, sw, '/errors?tab=other');
+      // The other tab shows synthetic green content that no rule masks: it must never end up in a stored image.
+      await other.page.evaluate((g) => { document.body.innerHTML = `<div style="width:600px;height:400px;${g}">other tab</div>`; }, GREEN);
+      const { page, tabId } = await openFixture(context, sw, '/errors');
+      await page.evaluate(() => { document.body.innerHTML = '<p>recorded tab</p><button id="go">Go</button>'; });
+      await wrapCapture(sw, kind, { other: other.tabId, target: tabId });
+      const { panel, id } = await captureAfterGo(context, sw, extensionId, consoleErrors, tabId, page);
+      expect(await shotStatus(panel, id)).toBe('tabChanged');
+      expect(await storedShotIds(panel)).toEqual([]);
+      // The step list refreshes 700 ms after the last recording change; a capture slowed down this much lands later, so
+      // the reason is checked after Stop, which changes the recording again.
+      await stopRecording(panel, sw);
+      await expect(panel.getByRole('tabpanel', { name: 'Record' })).toContainText('no screenshot (another tab was shown');
+    });
+  }
+
+  test('REC-09 decision 130 a sensitive frame moves between the reads: nothing stored, reason given', async ({ context, sw, extensionId, consoleErrors }) => {
+    const { page, tabId } = await openFixture(context, sw, '/errors');
+    await page.evaluate(() => { document.body.innerHTML = '<iframe name="inner" src="http://localhost:4311/errors" style="width:400px;height:200px;border:0"></iframe><button id="go">Go</button>'; });
+    await expect.poll(() => (page.frame({ name: 'inner' }) || { url: () => '' }).url()).toContain('4311');
+    const frame = page.frame({ name: 'inner' });
+    await frame.waitForLoadState();
+    await frame.evaluate((g) => { document.body.innerHTML = `<label for="s">SSN</label><input id="s" value="078-05-1120" style="display:block;width:200px;height:40px;${g}">`; }, GREEN);
+    await wrapCapture(sw, 'moveFrame', { target: tabId });
+    const { panel, id } = await captureAfterGo(context, sw, extensionId, consoleErrors, tabId, page);
+    expect(await shotStatus(panel, id)).toBe('frameMoved');
+    expect(await storedShotIds(panel)).toEqual([]);
+    // The step list refreshes 700 ms after the last recording change; a capture slowed down this much lands later, so
+    // the reason is checked after Stop, which changes the recording again.
+    await stopRecording(panel, sw);
+    await expect(panel.getByRole('tabpanel', { name: 'Record' })).toContainText('no screenshot (a frame with a masked field moved');
+  });
+});

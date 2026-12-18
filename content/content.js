@@ -263,14 +263,22 @@
       ...(unreliable ? { unreliable } : {}),
     };
   }
-  /** The viewport rectangle of a child frame named by its framePath selector (top document and shadow roots). */
+  /**
+   * The viewport rectangle of a child frame named by its framePath selector (top document and shadow roots), and how many
+   * elements the selector matches there (decision 130: a frame is placed only by a selector that names one element).
+   */
   function frameRect(selector) {
+    let first = null;
+    let matches = 0;
     for (const r of collectRoots(document)) {
-      let el = null;
-      try { el = r.querySelector(selector); } catch { return null; }
-      if (el) { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }
+      let list = [];
+      try { list = Array.from(r.querySelectorAll(selector)); } catch { return null; }
+      matches += list.length;
+      if (!first && list.length) first = list[0];
     }
-    return null;
+    if (!first) return null;
+    const b = first.getBoundingClientRect();
+    return { x: b.left, y: b.top, w: b.width, h: b.height, matches };
   }
   TW.screen = { maskedRects, frameRect };
 

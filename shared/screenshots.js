@@ -86,6 +86,29 @@ export function frameCoverage(reads) {
 }
 
 /**
+ * REC-09 / owner decision 130 Do the sensitive frames keep their identity and outer bounds between the read before the
+ * capture and the read after it? Each entry is one child frame holding a masked field: its frameId, the selector that
+ * places it in the top document, how many elements that selector matches there, and its rectangle in top-frame CSS
+ * pixels. 'maskedFrame' when a frame cannot be placed (no rectangle, or the selector is not unique); 'frameMoved' when a
+ * frame came, went, was replaced (another frameId behind the selector) or moved or resized by a pixel or more.
+ * @param {{frameId:number, selector:string, rect:{x:number, y:number, w:number, h:number}|null, matches:number}[]} before
+ * @param {{frameId:number, selector:string, rect:{x:number, y:number, w:number, h:number}|null, matches:number}[]} after
+ */
+export function frameBoundsCheck(before, after) {
+  const a = before || [];
+  const b = after || [];
+  if ([...a, ...b].some((f) => !f || !f.rect || f.matches !== 1)) return 'maskedFrame';
+  const key = (f) => `${f.frameId}|${f.selector}`;
+  const was = new Map(a.map((f) => [key(f), f]));
+  if (was.size !== a.length || a.length !== b.length) return 'frameMoved';
+  for (const f of b) {
+    const g = was.get(key(f));
+    if (!g || rectKey([f.rect]) !== rectKey([g.rect])) return 'frameMoved';
+  }
+  return '';
+}
+
+/**
  * REC-09 / owner decision 130 The boxes to black out on a captured image, or the reason to store nothing.
  * @param {object[]} before frame reads before the capture
  * @param {object[]} after frame reads after the capture
@@ -142,5 +165,7 @@ export const SKIP_TEXT = {
   zoom: 'no screenshot (the page is pinch-zoomed, so masked fields could not be placed; nothing was stored)',
   tooMany: 'no screenshot (the page has too many fields to check for masking; nothing was stored)',
   unreadableFrame: 'no screenshot (a frame from another site or a blank frame is shown, and its fields cannot be checked for masking; nothing was stored)',
+  tabChanged: 'no screenshot (another tab was shown in the window while it was taken, so the image may not be this page; nothing was stored)',
+  frameMoved: 'no screenshot (a frame with a masked field moved or was replaced while it was taken; nothing was stored)',
   error: 'no screenshot (the capture failed)',
 };

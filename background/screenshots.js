@@ -3,7 +3,15 @@
 // before anything is stored; when that cannot be established, nothing is stored (owner decision 130). Stored in IndexedDB
 // keyed by the step's event id; never sent to any model provider (decision 39).
 import { idbPut, idbGetAll, idbDelete, idbClear, STORES } from './idb.js';
-import { frameCoverage, pruneShots, redactionPlan, SHOT_DELAY_MS, SHOT_MIN_GAP_MS, SHOT_QUALITY } from '../shared/screenshots.js';
+import { frameBoundsCheck, frameCoverage, pruneShots, redactionPlan, SHOT_DELAY_MS, SHOT_MIN_GAP_MS, SHOT_QUALITY } from '../shared/screenshots.js';
+
+/**
+ * Owner decision 130: how often each window's active tab changed. A capture remembers the count when it starts and
+ * compares it at the end: a change in between, even away and back, means the image may show another tab.
+ * @type {Map<number, number>}
+ */
+const activations = new Map();
+chrome.tabs.onActivated.addListener(({ windowId }) => { activations.set(windowId, (activations.get(windowId) || 0) + 1); });
 
 /** @type {{recordingId:string, eventId:string, tabId:number, windowId:number, due:number}|null} */
 let pending = null;
@@ -57,6 +65,7 @@ async function readFrames(tabId) {
   const reads = frames.map((f) => f.result).filter(Boolean);
   const top = frames.find((f) => f.frameId === 0);
   if (!top || !top.result || top.result.noScript) return { ok: false, reason: 'error' };
+  // Decision 130: one entry per child frame that holds a masked field, with its identity (frameId, selector) and bounds.
   const frameRects = [];
   for (const f of frames) {
     if (f.frameId === 0 || !f.result || f.result.noScript || !f.result.rects.length) continue;
@@ -64,7 +73,8 @@ async function readFrames(tabId) {
     if (!sel) return { ok: false, reason: 'maskedFrame' };
     const [r] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: (s) => globalThis.TW.screen.frameRect(s), args: [sel] });
     if (!r || !r.result) return { ok: false, reason: 'maskedFrame' };
-    frameRects.push(r.result);
+    const { matches, ...rect } = r.result;
+    frameRects.push({ frameId: f.frameId, selector: sel, rect, matches });
   }
   return { ok: true, reads, frameRects };
 }
@@ -86,6 +96,7 @@ async function capture(job) {
   let tab;
   try { tab = await chrome.tabs.get(job.tabId); } catch { return; }
   if (!tab.active) { await meta({ ...base, status: 'skipped', reason: 'hidden' }); return; }
+  const epoch = activations.get(tab.windowId) || 0;
   let before;
   try { before = await readFrames(job.tabId); } catch { before = { ok: false, reason: 'error' }; }
   if (!before.ok) { await meta({ ...base, status: 'skipped', reason: before.reason }); return; }
@@ -101,15 +112,23 @@ async function capture(job) {
   }
   let after;
   try { after = await readFrames(job.tabId); } catch { after = { ok: false, reason: 'error' }; }
+  // Decision 130: the window's active tab must not have changed at any moment since the first read (away and back
+  // included), and must still be the recorded tab.
+  let activeNow = null;
+  try { [activeNow] = await chrome.tabs.query({ active: true, windowId: tab.windowId }); } catch { activeNow = null; }
+  const tabChanged = (activations.get(tab.windowId) || 0) !== epoch || !activeNow || activeNow.id !== job.tabId;
   let blob = null;
   let stored = null;
   try {
+    if (tabChanged) throw Object.assign(new Error('tab'), { reason: 'tabChanged' });
     if (!after.ok) throw Object.assign(new Error('read'), { reason: after.reason });
+    const moved = frameBoundsCheck(before.frameRects, after.frameRects);
+    if (moved) throw Object.assign(new Error('frame'), { reason: moved });
     const raw = await (await fetch(dataUrl)).blob();
     dataUrl = '';
     const bmp = await createImageBitmap(raw);
     const size = { w: bmp.width, h: bmp.height };
-    const plan = redactionPlan(before.reads, after.reads, size, [...before.frameRects, ...after.frameRects]);
+    const plan = redactionPlan(before.reads, after.reads, size, after.frameRects.map((f) => f.rect));
     if (plan.skip) { bmp.close(); throw Object.assign(new Error('plan'), { reason: plan.skip }); }
     blob = raw;
     if (plan.boxes.length) {
