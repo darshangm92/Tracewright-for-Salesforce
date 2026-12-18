@@ -78,16 +78,19 @@ test('SF-05 decision 120 the fields of a record page are unchanged on both fixtu
 const wrapper = (api, label, inner) => `<div data-target-selection-name="sfdc:RecordField.Case.${api}"><label class="slds-form-element__label">${label}</label><span class="test-id__field-value">${inner}</span></div>`;
 const pick = (value, attrs = '') => `<button type="button" role="combobox" aria-haspopup="listbox" ${attrs}>${value}</button>`;
 
-test('SF-05 SEC-02 decision 120 a picklist with a sensitive label or API name is masked, inside and outside a wrapper', async ({ context, sw }) => {
+test('SF-05 SEC-02 decisions 120 and 124 a picklist with a sensitive label or API name is masked, inside and outside a wrapper, also in the button names', async ({ context, sw }) => {
   const { page, tabId } = await openFixture(context, sw, '/errors');
   await page.evaluate((h) => { document.body.innerHTML = h; }, [
     wrapper('Type__c', 'Card Type', pick('Hidden one', 'aria-label="Card Type"')),
     wrapper('Token_Kind__c', 'Kind', pick('Hidden two', 'aria-label="Kind"')),
     `<label for="p">Secret Question</label>${pick('Hidden three', 'id="p"')}`,
     `<label for="q">Priority</label>${pick('High', 'id="q"')}`,
+    // Decision 124: a button that names itself through aria-labelledby (its label, then its own text).
+    `<span id="sa">Secret Answer</span>${pick('Hidden four', 'id="sb" aria-labelledby="sa sb"')}`,
   ].join(''));
   const snap = await snapshot(sw, tabId);
-  expect(snap.fields.map((f) => [f.label, f.value])).toEqual([['Card Type', '<MASKED>'], ['Kind', '<MASKED>'], ['Secret Question', '<MASKED>'], ['Priority', 'High']]);
+  expect(snap.fields.map((f) => [f.label, f.value])).toEqual([['Card Type', '<MASKED>'], ['Kind', '<MASKED>'], ['Secret Question', '<MASKED>'], ['Priority', 'High'], ['Secret Answer', '<MASKED>']]);
+  expect(snap.buttons).toContain('Secret Answer');
   expect(JSON.stringify(snap)).not.toContain('Hidden');
 });
 

@@ -253,10 +253,16 @@ the name of the model that wrote it) to the judge model with the same request as
 
 **Masking before anything leaves the browser:**
 
-- Password fields, and fields whose name, id or label matches the sensitive pattern (default
+- Password fields, and fields whose name, id, label or Salesforce field API name matches the sensitive pattern (default
   `pass|secret|token|otp|cvv|card|ssn|iban|account.?number`), are recorded as `<MASKED>`. Their real values never
   leave the page.
-- **Mask all typed values** on the Record tab does the same for every typed value.
+- The same holds for a choice in a Lightning picklist or lookup: the option you click and the text the picklist then
+  shows are recorded as `<MASKED>`, in the steps and in the page snapshot. The step still says which field the value was
+  chosen in, and it keeps no locator for the option (every locator of it would contain the value), so a generated
+  script reports that step as a gap. The option's field is found through the list's `aria-controls` or `aria-owns`
+  link, or through the field it sits in. An option in a list that no such field owns is not masked this way.
+- **Mask all typed values** on the Record tab does the same for every typed value and every choice in a picklist or
+  lookup, in the steps and in the page snapshot.
 - Before sending, emails, phone numbers, payment card numbers (Luhn-checked), SSN-like numbers, IBANs, Salesforce
   session ids and `sid=` URL parameters are replaced with placeholders such as `<EMAIL_1>`. The same value always
   gets the same placeholder. Record ids are not masked, with one exception: the id of a record that the recorded steps
@@ -326,7 +332,7 @@ Everything stays in this Chrome profile:
   totals, and the model list and capability caches.
 - **Screenshots** (when "Screenshots" is on): one JPEG after each recorded step, in IndexedDB, with password and
   sensitive fields (or every typed field, with "Mask all typed values") blacked out. Other names, emails and amounts on
-  the page stay visible. They are kept until the size cap (200 MB) or age cap (30 days) in **Settings > Data** removes
+  the page stay visible, and so does the value a picklist shows. They are kept until the size cap (200 MB) or age cap (30 days) in **Settings > Data** removes
   the oldest, or you delete them. Screenshots need Chrome's "access to all sites" permission, asked for only when you
   turn them on (owner decision 38); turning them off removes it again unless "Record on any site" needs it.
 - **Tools output:** the latest bug report, data setup and model comparison in `chrome.storage.local`, masked, with

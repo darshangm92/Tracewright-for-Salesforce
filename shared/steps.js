@@ -50,7 +50,8 @@ export function describeEvent(e) {
   const t = targetLabel(e.target);
   switch (e.type) {
     case 'navigate': return `Navigate to ${pathOf(e.url)}`;
-    case 'click': return e.cpqAction ? `CPQ: ${e.cpqAction}${t ? ` (${t})` : ''}` : `Click ${t}`;
+    // SEC-02 decision 124: a masked choice names the combobox it was made in.
+    case 'click': return e.cpqAction ? `CPQ: ${e.cpqAction}${t ? ` (${t})` : ''}` : `Click ${t}${e.optionOf ? ` in ${targetLabel({ role: e.optionOf.role, accessibleName: e.optionOf.name })}` : ''}`;
     case 'dblclick': return `Double-click ${t}`;
     case 'hover': return `Hover over ${t}${e.popup ? ` (${e.popup} opens)` : ''}`;
     case 'drag': return `Drag ${t} to ${targetLabel(e.dropTarget) || 'the drop target'}`;

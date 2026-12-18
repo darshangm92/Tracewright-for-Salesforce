@@ -316,7 +316,10 @@ export function locatorHint(event, framework, language) {
   const candidates = t.candidates || [];
   if (!candidates.length) {
     out.unique = false;
-    out.gaps.push('No locator was recorded for this element.');
+    // SEC-02 decision 124: a masked option keeps no locator, because each one would hold the chosen value.
+    out.gaps.push(t.masked
+      ? 'The chosen option is masked (SEC-02), so no locator was kept for it: every locator of the option would contain its value. Choose the option from test data and add its locator by hand.'
+      : 'No locator was recorded for this element.');
     return out;
   }
   let c;

@@ -498,7 +498,8 @@
 
   /** REC-05 The element's current state, used to prefill the menu. */
   function assertInfo(el) {
-    const desc = describe(el);
+    // SEC-02 decisions 124 and 125: a masked picklist or lookup, or one of its options, shows no value in the menu.
+    const { desc, choice } = describeFor(el);
     const tag = el.tagName.toLowerCase();
     const type = (el.type || '').toLowerCase();
     let value = '';
@@ -516,7 +517,7 @@
       value = L.cleanText(el.innerText != null ? el.innerText : el.textContent, A.EXPECTED_MAX);
       hasValue = true;
     }
-    const m = hasValue ? maskedValue(el, desc, value) : { value: '', masked: false };
+    const m = choice ? { value: M.MASKED, masked: true } : hasValue ? maskedValue(el, desc, value) : { value: '', masked: false };
     const top = desc.candidates && desc.candidates[0];
     const name = desc.label || desc.accessibleName || desc.text || desc.placeholder || desc.title || '';
     return {
@@ -526,7 +527,8 @@
       hasValue,
       value: m.value,
       masked: m.masked,
-      text: hasValue ? '' : L.cleanText(el.innerText != null ? el.innerText : el.textContent, A.EXPECTED_MAX),
+      text: hasValue ? '' : choice ? M.MASKED : L.cleanText(el.innerText != null ? el.innerText : el.textContent, A.EXPECTED_MAX),
+      choice: !!choice,
       checked: tag === 'input' ? !!el.checked : el.getAttribute('aria-checked') === 'true',
       count: top ? top.matchCount : 1,
       url: location.pathname,
@@ -537,7 +539,8 @@
   function recordAssert(r) {
     const el = r.assertType === 'urlContains' ? null : r.info.el;
     if (el && !el.isConnected) return;
-    const masked = r.assertType === 'valueEquals' && r.info.masked;
+    // Decision 124: on a masked picklist or option, a text assert would hold the chosen value too.
+    const masked = (r.assertType === 'valueEquals' && r.info.masked) || (r.info.choice && ['textEquals', 'textContains'].includes(r.assertType));
     emit('assert', el, () => ({ assertType: r.assertType, expected: masked ? M.MASKED : r.expected, masked }));
   }
 
@@ -593,15 +596,160 @@
 
   /** SEC-02 capture-time masking: sensitive fields and "mask all typed values". */
   function maskedValue(el, desc, value) {
-    const info = { inputType: desc.inputType, name: el.getAttribute('name') || '', id: el.id || '', label: desc.label, ariaLabel: desc.ariaLabel, placeholder: desc.placeholder };
+    // Decision 124: the field's API name counts too, as it does in the page snapshot.
+    const info = { inputType: desc.inputType, name: el.getAttribute('name') || '', id: el.id || '', label: desc.label, ariaLabel: desc.ariaLabel, placeholder: desc.placeholder, apiName: apiNameOf(el) };
     if (M.isSensitiveField(info, state.sensitive)) return { value: M.MASKED, masked: true };
     if (state.maskAllTyped) return { value: M.MASKED, masked: true };
     const v = String(value == null ? '' : value);
     return { value: v.length > VALUE_MAX ? v.slice(0, VALUE_MAX) : v, masked: false };
   }
 
+  /** SF-05 / SEC-02 The API name of the field an element belongs to (`sfdc:RecordField.<Object>.<Field>`), or ''. */
+  function apiNameOf(el) {
+    const cfg = state.cfg;
+    const w = L.closestDeep(el, `[${cfg.selectionNameAttr}]`);
+    const tsn = (w && w.getAttribute(cfg.selectionNameAttr)) || '';
+    if (!tsn.startsWith(cfg.recordFieldPrefix)) return '';
+    const rest = tsn.slice(cfg.recordFieldPrefix.length);
+    const dot = rest.indexOf('.');
+    return dot > 0 ? rest.slice(dot + 1) : rest;
+  }
+
+  // ------------------------------------------------------------ SEC-02 decisions 124 and 125: picklist and lookup choices
+  // A Lightning picklist (a button of role combobox) and a lookup (an input of role combobox) are recorded as clicks on
+  // the combobox and on an option of its list. When the field is sensitive, or "Mask all typed values" is on, the chosen
+  // value must be in no event: not in the option's name, text or locators, and not in the combobox's own text.
+
+  const COMBOBOX = '[role=combobox]';
+
+  /**
+   * SEC-02 decision 124 The controls an option's choice belongs to: those whose aria-controls or aria-owns name the option
+   * or its list, and a combobox around it (the ARIA 1.0 pattern, where a plain textbox inside it carries aria-controls);
+   * else the combobox in the nearest field wrapper (`field.wrappers`). Several in that wrapper: the expanded one, else all
+   * of them. Each control is asked whether it is sensitive; one is enough.
+   */
+  function comboboxesOf(option) {
+    const ids = [];
+    for (let n = option; n && n.nodeType === 1; n = n.parentElement) {
+      if (n.id) ids.push(n.id);
+      if (n !== option && n.getAttribute('role') === 'listbox') break;
+    }
+    const found = [];
+    if (ids.length) {
+      let all = [];
+      try { all = Array.from(option.getRootNode().querySelectorAll('[aria-controls],[aria-owns]')); } catch { all = []; }
+      found.push(...all.filter((c) => `${c.getAttribute('aria-controls') || ''} ${c.getAttribute('aria-owns') || ''}`.split(/\s+/).some((t) => t && ids.includes(t))));
+    }
+    const around = option.parentElement && option.parentElement.closest(COMBOBOX);
+    if (around && !found.includes(around)) found.push(around);
+    if (found.length) return found;
+    const wrappers = (state.cfg.field && state.cfg.field.wrappers) || [];
+    for (let n = option.parentElement; n; n = n.parentElement) {
+      if (!wrappers.some((s) => { try { return n.matches(s); } catch { return false; } })) continue;
+      const boxes = Array.from(n.querySelectorAll(COMBOBOX));
+      if (!boxes.length) continue;
+      const open = boxes.filter((b) => b.getAttribute('aria-expanded') === 'true');
+      return open.length === 1 ? open : boxes;
+    }
+    return [];
+  }
+
+  /** SEC-02 decision 124 What a combobox shows as its value: a button's own text, an input's value, `data-value`. */
+  function comboboxValues(box) {
+    const own = /^(input|textarea)$/i.test(box.tagName) ? [box.value] : [box.innerText, box.textContent];
+    const out = [...own, box.getAttribute('data-value')].map((v) => L.cleanText(v, VALUE_MAX)).filter(Boolean);
+    return [...new Set(out)];
+  }
+
+  /** SEC-02 decisions 124 and 125 A combobox's value is masked when its field is sensitive or all typed values are. */
+  function comboboxMasked(box) {
+    if (state.maskAllTyped) return true;
+    const tag = box.tagName.toLowerCase();
+    return M.isSensitiveField({
+      inputType: tag === 'input' ? (box.type || 'text').toLowerCase() : '', name: box.getAttribute('name') || '', id: box.id || '',
+      label: L.labelWithoutOwnText(box), ariaLabel: L.cleanText(box.getAttribute('aria-label') || ''),
+      placeholder: L.cleanText(box.getAttribute('placeholder') || ''), apiName: apiNameOf(box),
+    }, state.sensitive);
+  }
+
+  /** A value as a whole: not part of a longer word. */
+  function valuePattern(v) {
+    return new RegExp(`(?<![\\p{L}\\p{N}])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
+  }
+
+  /**
+   * SEC-02 decisions 124 and 125 Does an event on this element need its target masked? null when not; else
+   * `{kind:'option', boxes}` for an option of a masked combobox, `{kind:'combobox', box, values}` for the combobox.
+   */
+  function choiceMasking(el) {
+    if (!el || el.nodeType !== 1) return null;
+    const option = el.closest('[role=option]');
+    if (option) {
+      const boxes = comboboxesOf(option);
+      return boxes.some(comboboxMasked) ? { kind: 'option', boxes } : null;
+    }
+    return el.matches(COMBOBOX) && comboboxMasked(el) ? { kind: 'combobox', box: el, values: comboboxValues(el) } : null;
+  }
+
+  /** SEC-02 decision 124 Replace whole occurrences of the values in a text. */
+  function withoutValues(s, values) {
+    let out = String(s == null ? '' : s);
+    for (const v of values) out = out.replace(new RegExp(valuePattern(v).source, 'gu'), M.MASKED);
+    return out;
+  }
+
+  /**
+   * SEC-02 decisions 124 and 125 The descriptor of a masked option or combobox. An option keeps its role and place but no
+   * name, text or locator: each would hold the value, so script generation reports a gap (decision 124). A combobox keeps
+   * its name without its own text; its text is <MASKED>; candidates that hold the value are dropped.
+   */
+  function maskTarget(desc, el, choice) {
+    const blank = (s) => (s ? M.MASKED : '');
+    if (choice.kind === 'option') {
+      return {
+        ...desc, accessibleName: M.MASKED, label: '', ariaLabel: blank(desc.ariaLabel), placeholder: blank(desc.placeholder), title: blank(desc.title),
+        text: M.MASKED, name: '', id: '', testAttributes: {}, candidates: [], masked: true,
+      };
+    }
+    const values = choice.values;
+    const pats = values.map(valuePattern);
+    const holds = (s) => s != null && s !== '' && pats.some((p) => p.test(String(s)));
+    const name = withoutValues(L.nameWithoutOwnText(el), values);
+    const label = desc.label ? withoutValues(L.labelWithoutOwnText(el), values) : '';
+    const testAttributes = {};
+    for (const [k, v] of Object.entries(desc.testAttributes || {})) if (!holds(v)) testAttributes[k] = v;
+    const candidates = (desc.candidates || []).filter((c) => {
+      if (c.strategy === 'text') return false; // the combobox's own text is its value
+      if (c.strategy === 'role' && c.name !== name) return false; // its name held the value
+      if (c.strategy === 'label' && c.value !== label) return false;
+      return ![c.value, c.name, c.css, c.scope && c.scope.name].some(holds);
+    });
+    return {
+      ...desc, accessibleName: name, label, ariaLabel: withoutValues(desc.ariaLabel, values), placeholder: withoutValues(desc.placeholder, values),
+      title: withoutValues(desc.title, values), text: blank(desc.text), name: withoutValues(desc.name, values), id: holds(desc.id) ? '' : desc.id,
+      testAttributes, candidates, masked: true,
+    };
+  }
+
+  /** REC-03 The descriptor of an event's element, masked as decisions 124 and 125 require. */
+  function describeFor(el) {
+    const desc = describe(el);
+    const choice = choiceMasking(el);
+    return { desc: choice ? maskTarget(desc, el, choice) : desc, choice };
+  }
+
+  /** SEC-02 decision 124 The combobox a masked option was chosen in, by its name without its value. */
+  function optionOf(choice) {
+    const named = choice.boxes.map((b) => ({ b, name: withoutValues(L.nameWithoutOwnText(b), comboboxValues(b)) })).filter((x) => x.name);
+    // A combobox with a name first, else any control with one (the textbox inside an ARIA 1.0 combobox).
+    const pick = named.find((x) => L.roleOf(x.b) === 'combobox') || named[0];
+    return pick ? { role: L.roleOf(pick.b), name: pick.name } : { role: 'combobox', name: '' };
+  }
+
   function emit(type, el, extra) {
-    const desc = el ? describe(el) : null;
+    const described = el ? describeFor(el) : null;
+    const desc = described ? described.desc : null;
+    const choice = described && described.choice;
     // REC-13: any other step ends a date-picker interaction.
     // REC-06 / REC-10 automatic steps (observations, page errors) never end an interaction.
     const autoStep = type === 'observe' || type === 'consoleError';
@@ -617,6 +765,8 @@
       target: desc,
       ...cpqScreenTag(),
       ...extra(desc),
+      // SEC-02 decision 124: a masked choice says which field it was made in; its value is nowhere in the event.
+      ...(choice && choice.kind === 'option' ? { masked: true, optionOf: optionOf(choice) } : {}),
     };
     const go = (fp) => send({ type: 'cs:event', event: { ...base, framePath: fp } });
     if (framePathValue) go(framePathValue);
@@ -945,7 +1095,7 @@
     nativeDrag = null;
     const target = dropTargetOf(raw);
     if (target === src || src.contains(target)) return;
-    emit('drag', src, () => ({ dropTarget: describe(target), method: 'native' }));
+    emit('drag', src, () => ({ dropTarget: describeFor(target).desc, method: 'native' }));
   }
 
   /** REC-13 pointer drag: pointerdown, then pointerup on another element more than 30 px away (no text selected). */
@@ -971,7 +1121,7 @@
     // Chrome dispatches the click right after pointerup in the same task: ignore only that one.
     suppressClick = true;
     setTimeout(() => { suppressClick = false; }, 0);
-    emit('drag', s.el, () => ({ dropTarget: describe(target), method: 'pointer' }));
+    emit('drag', s.el, () => ({ dropTarget: describeFor(target).desc, method: 'pointer' }));
   }
 
   /** SF-06 Is this frame the CPQ Quote Line Editor? */
@@ -1067,13 +1217,9 @@
     const ids = (button.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
     const root = /** @type {Document|ShadowRoot} */ (button.getRootNode());
     const parts = ids.length ? ids.map((id) => root.getElementById(id)).filter(Boolean) : Array.from(button.labels || []);
-    let label = L.labelText(button);
-    // A label that holds the button, or names it as a part, ends with the chosen value: that is not label text (SEC-02).
-    if (parts.some((n) => n.contains(button))) {
-      const own = L.cleanText(button.textContent);
-      const at = own ? label.lastIndexOf(own) : -1;
-      if (at >= 0) label = L.cleanText(label.slice(0, at) + label.slice(at + own.length));
-    }
+    // A label that holds the button, or names it as a part, would end with the chosen value: that is not label text
+    // (SEC-02). Decision 124: the button's text is left out before the label is cut, so no part of the value remains.
+    const label = L.labelWithoutOwnText(button);
     return { label, required: button.getAttribute('aria-required') === 'true' || parts.some((n) => matchesAny(n, state.cfg.field.required)) };
   }
 
@@ -1098,6 +1244,15 @@
 
   function matchesAny(container, selectors) {
     return selectors.some((s) => { try { return !!container.querySelector(s) || container.matches(s); } catch { return false; } });
+  }
+
+  /**
+   * SEC-02 decision 125 "Mask all typed values" also covers the value an editable control shows in the snapshot (typed
+   * text, a chosen option of a select or picklist). Checkboxes and radios stay as they are, as their `check` steps do.
+   */
+  function typedMasked(control, readOnly) {
+    if (!state.maskAllTyped || !control || readOnly) return false;
+    return !(control.tagName === 'INPUT' && ['checkbox', 'radio'].includes((control.type || '').toLowerCase()));
   }
 
   /** SF-05 visible record fields, capped at 120. */
@@ -1131,7 +1286,7 @@
         wrapped.set(tsn, label);
         const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : !matchesAny(c, cfg.field.editButton);
         const required = matchesAny(c, cfg.field.required);
-        const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive);
+        const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive) || typedMasked(input || picklist, readOnly);
         fields.push({ label, apiName, object, required, readOnly, value: sensitive ? M.MASKED : L.cleanText(value, 200) });
       }
     }
@@ -1154,7 +1309,8 @@
         let value = picklist ? picklist.value : input.value;
         if (input.tagName === 'SELECT') value = Array.from(input.selectedOptions || []).map((o) => L.cleanText(o.textContent)).join(', ');
         if (input.type === 'checkbox' || input.type === 'radio') value = input.checked ? 'checked' : 'unchecked';
-        const sensitive = M.isSensitiveField({ inputType: input.type, name: input.name, id: input.id, label }, state.sensitive);
+        const sensitive = M.isSensitiveField({ inputType: input.type, name: input.name, id: input.id, label }, state.sensitive)
+          || typedMasked(input, picklist ? picklist.readOnly : !!(input.readOnly || input.disabled));
         fields.push({
           label, apiName: '', object: '', required: picklist ? picklist.required : !!(input.required || input.getAttribute('aria-required') === 'true'),
           readOnly: picklist ? picklist.readOnly : !!(input.readOnly || input.disabled), value: sensitive ? M.MASKED : L.cleanText(value, 200),
@@ -1172,7 +1328,8 @@
       for (const b of list) {
         if (out.length >= cap) return out;
         if (isOwnHost(b) || !visible(b)) continue;
-        const name = L.accessibleName(b);
+        // SEC-02 decision 124: a picklist button's name never includes its own text (the chosen value), whatever names it.
+        const name = b.matches(PICKLIST) ? L.nameWithoutOwnText(b) : L.accessibleName(b);
         if (name && !out.includes(name)) out.push(name);
       }
     }

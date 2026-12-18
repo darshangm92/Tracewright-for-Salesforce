@@ -9,7 +9,8 @@ import { test, expect, openFixture, openPanel, waitForStorage, startRecording, s
 import { recordingToJson } from '../../shared/recording-io.js';
 import { startOrgFixtureServer } from '../fixture-server-org.mjs';
 
-const CASES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/eval/cases-org');
+// TW_CAPTURE_DIR (decision 124): write elsewhere, to compare a capture with the stored recordings without changing them.
+const CASES_DIR = process.env.TW_CAPTURE_DIR ? path.resolve(process.env.TW_CAPTURE_DIR) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/eval/cases-org');
 const EXPORTED_AT = '2026-12-17T00:00:00.000Z'; // fixed, so that the files are stable between captures
 const VIEW = /\/lightning\/r\/Opportunity\/006Hn00000QrStUIAZ\/view/;
 let server;

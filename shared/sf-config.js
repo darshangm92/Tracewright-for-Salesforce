@@ -104,6 +104,11 @@
       // matched nothing; kept as a fallback.
       required: ['abbr.slds-required', '.required', '[aria-required="true"]', '[required]'],
       editButton: ['button[title^="Edit"]', 'button.inline-edit-trigger'],
+      // SEC-02 decision 124: the wrappers that tie the list of a picklist or lookup to its combobox when no aria-controls
+      // or aria-owns does (the nearest one that holds a combobox). SEEN on a Developer Edition org on 2026-12-18 (check B):
+      // the closed Stage list is inside the field's data-target-selection-name wrapper. The others were SEEN around the
+      // control (2026-12-12 and 2026-12-17); whether a list is inside them is NOT YET CONFIRMED.
+      wrappers: ['lightning-base-combobox', 'lightning-combobox', 'lightning-lookup', '.slds-form-element', 'records-record-layout-item', '[data-target-selection-name]'],
     },
 
     // SF-04 context selectors.

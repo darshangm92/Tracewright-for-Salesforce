@@ -44,13 +44,16 @@
     return digits.length >= 7 && digits.length <= 15;
   }
 
-  /** Is a field sensitive by its name, id or label? Password inputs are always sensitive. */
+  /**
+   * Is a field sensitive by its name, id, label, aria-label, placeholder or Salesforce API name (`apiName`, decision 124)?
+   * Password inputs are always sensitive.
+   */
   function isSensitiveField(info, pattern) {
     if (!info) return false;
     if ((info.inputType || '').toLowerCase() === 'password') return true;
     let re;
     try { re = new RegExp(pattern || DEFAULT_SENSITIVE_FIELD_PATTERN, 'i'); } catch { re = new RegExp(DEFAULT_SENSITIVE_FIELD_PATTERN, 'i'); }
-    return [info.name, info.id, info.label, info.ariaLabel, info.placeholder].some((v) => v && re.test(String(v)));
+    return [info.name, info.id, info.label, info.ariaLabel, info.placeholder, info.apiName].some((v) => v && re.test(String(v)));
   }
 
   /**

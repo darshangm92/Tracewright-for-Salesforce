@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, openFixture, openPanel, waitForStorage, startRecording, stopRecording } from '../../e2e/fixtures.mjs';
 import { recordingToJson } from '../../shared/recording-io.js';
 
-const CASES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/eval/cases');
+// TW_CAPTURE_DIR (decision 124): write elsewhere, to compare a capture with the stored recordings without changing them.
+const CASES_DIR = process.env.TW_CAPTURE_DIR ? path.resolve(process.env.TW_CAPTURE_DIR) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../tests/eval/cases');
 // A fixed export time keeps the files stable between captures.
 const EXPORTED_AT = '2026-12-15T00:00:00.000Z';
 

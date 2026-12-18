@@ -205,44 +205,75 @@
 
   /** Visible label text for a form control: <label for>, wrapping label, aria-labelledby. */
   function labelText(el) {
-    return stripRequired(rawLabelText(el));
+    return stripRequired(rawLabelText(el, false));
   }
 
-  function rawLabelText(el) {
+  /**
+   * SEC-02 decision 124 The label of a control without the control's own text. A picklist button inside its label, or
+   * named by its label and itself (aria-labelledby="label button"), would otherwise carry its chosen value in the label.
+   * The text is left out before it is cut to 80 characters, so no part of the value can remain.
+   */
+  function labelWithoutOwnText(el) {
+    return stripRequired(rawLabelText(el, true));
+  }
+
+  /** The text of a node, without the text inside `skip` when `skip` is the node or inside it. */
+  function textWithout(node, skip) {
+    if (!skip) return node.textContent;
+    if (node === skip) return '';
+    if (!node.contains(skip)) return node.textContent;
+    let s = '';
+    const w = (node.ownerDocument || document).createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (!skip.contains(t)) s += t.data;
+    return s;
+  }
+
+  function rawLabelText(el, withoutOwn) {
     const r = el.getRootNode();
+    const text = (n) => (withoutOwn ? textWithout(n, el) : n.textContent);
     const ids = (el.getAttribute('aria-labelledby') || '').trim();
     if (ids) {
-      const t = ids.split(/\s+/).map((id) => { const n = byIdInRoot(r, id); return n ? n.textContent : ''; }).join(' ');
+      const t = ids.split(/\s+/).map((id) => { const n = byIdInRoot(r, id); return n ? text(n) : ''; }).join(' ');
       if (cleanText(t)) return cleanText(t);
     }
     if (el.id) {
       try {
         const l = r.querySelector('label[for="' + cssAttr(el.id) + '"]');
-        if (l) return cleanText(l.textContent);
+        if (l) return cleanText(text(l));
       } catch { /* ignore */ }
     }
     const wrap = el.closest && el.closest('label');
-    if (wrap) return cleanText(wrap.textContent);
+    if (wrap) return cleanText(text(wrap));
     return '';
   }
 
   /** AUTO-08 / REC-03 simplified accessible name. */
   function accessibleName(el) {
-    return stripRequired(rawAccessibleName(el));
+    return stripRequired(rawAccessibleName(el, false));
   }
 
-  function rawAccessibleName(el) {
+  /** SEC-02 decision 124 The accessible name of a form control without its own text (see labelWithoutOwnText). */
+  function nameWithoutOwnText(el) {
+    return stripRequired(rawAccessibleName(el, true));
+  }
+
+  function rawAccessibleName(el, withoutOwn) {
     const r = el.getRootNode();
     const ids = (el.getAttribute('aria-labelledby') || '').trim();
     if (ids) {
-      const t = ids.split(/\s+/).map((id) => { const n = byIdInRoot(r, id); return n ? n.textContent : ''; }).join(' ');
+      const t = ids.split(/\s+/).map((id) => { const n = byIdInRoot(r, id); return n ? (withoutOwn ? textWithout(n, el) : n.textContent) : ''; }).join(' ');
       if (cleanText(t)) return cleanText(t);
     }
     const al = el.getAttribute('aria-label');
     if (al && al.trim()) return cleanText(al);
     if (isFormControl(el)) {
-      const l = labelText(el);
+      const l = withoutOwn ? labelWithoutOwnText(el) : labelText(el);
       if (l) return l;
+    }
+    // A control without a label: its own text is all it has, and none of it may be used.
+    if (withoutOwn && isFormControl(el)) {
+      const title = el.getAttribute('title');
+      return cleanText(title || el.getAttribute('placeholder') || '');
     }
     const tag = el.tagName.toLowerCase();
     if (tag === 'img') return cleanText(el.getAttribute('alt') || '');
@@ -605,7 +636,7 @@
     SCORES, SCOPE_PENALTY, compileUnstable, isUnstableValue, isIgnoredAttribute, cleanText, stripRequired, implicitRole,
     rankCandidates, rankFor, isTextBased, cssAttr, cssIdent,
     // DOM
-    openOrClosed, roleOf, accessibleName, labelText, isFormControl, isVisible, cssPath, closestDeep, shadowPath,
+    openOrClosed, roleOf, accessibleName, labelText, nameWithoutOwnText, labelWithoutOwnText, isFormControl, isVisible, cssPath, closestDeep, shadowPath,
     containerName, buildCandidates, describe,
   };
 })(globalThis);

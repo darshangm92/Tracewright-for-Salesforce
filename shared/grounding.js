@@ -95,7 +95,8 @@ function stepParts(e, framework, language) {
   const add = (text, what) => {
     if (text == null) return;
     const s = String(text).trim();
-    if (s) parts.push({ text: s, what });
+    // SEC-02 decision 124: <MASKED> stands for a value nobody knows; a locator built from it is not evidence.
+    if (s && s !== masking.MASKED) parts.push({ text: s, what });
   };
   const addCss = (css, what) => {
     add(css, what);
