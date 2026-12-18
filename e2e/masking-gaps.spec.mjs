@@ -258,14 +258,20 @@ test('REC-14 SEC-02 decision 131 a sensitive control after 300 ordinary ones in 
   expect(consoleErrors).toEqual([]);
 });
 
-test('REC-14 SEC-02 decision 131 a row too large to inspect completely: its derived text, name and text locators are suppressed', async ({ context, sw, extensionId, consoleErrors }) => {
+test('REC-14 SEC-02 decision 131 a row too large to inspect completely: its derived text, name, copied attributes and locators are suppressed', async ({ context, sw, extensionId, consoleErrors }) => {
   const ordinary = Array.from({ length: 1001 }, (_, i) => `<button type="button" role="combobox" aria-label="Choice ${i + 1}"></button>`).join('');
-  const html = tightRow(['WID-400', ordinary, '<button type="button" role="combobox" aria-label="Secret Answer">Hidden Pick</button>']);
+  // The sensitive control lies beyond the 1,000 inspected ones, and its unique synthetic value is also in the row's
+  // data-testid (rows keyed by a value): no locator or copied attribute may carry it.
+  const secret = 'Zephyrine-4417';
+  const html = tightRow(['WID-400', ordinary, `<button type="button" role="combobox" aria-label="Secret Answer">${secret}</button>`], `data-testid="row-${secret}"`);
   const { all, auto, row } = await clickRowEverywhere(context, sw, extensionId, consoleErrors, html, false);
-  for (const text of [all, auto]) expect(text, 'Hidden Pick').not.toContain('Hidden Pick');
+  for (const text of [all, auto]) expect(text, secret).not.toContain(secret);
+  expect(JSON.stringify(row), secret).not.toContain('Zephyrine');
   expect([row.target.text, row.target.accessibleName, row.target.masked]).toEqual(['<MASKED>', '<MASKED>', true]);
-  expect(row.target.candidates.filter((c) => ['text', 'role', 'label'].includes(c.strategy))).toEqual([]);
-  // Structural locators built from attributes stay.
-  expect(row.target.candidates.some((c) => c.strategy === 'id' || c.strategy === 'css')).toBe(true);
+  expect([row.target.id, row.target.name, row.target.testAttributes, row.target.selectionName]).toEqual(['', '', {}, '']);
+  // Safe structural facts stay: the event type, the role and the tag.
+  expect([row.type, row.target.role, row.target.tag]).toEqual(['click', 'row', 'div']);
+  // A locator survives only when it is built from tag names and positions alone (no id, class or attribute).
+  for (const c of row.target.candidates) expect([c.strategy, c.css || c.value]).toEqual(['css', expect.stringMatching(/^[A-Za-z0-9_\-\s>+~*:()]+$/)]);
   expect(consoleErrors).toEqual([]);
 });

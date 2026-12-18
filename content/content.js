@@ -901,6 +901,19 @@
       // name that comes from that text follows it; a name given by aria-label or aria-labelledby, labels and attributes
       // are cut by value. Incomplete inspection: everything derived from the element's text is suppressed.
       const complete = choice.complete;
+      if (!complete) {
+        // Decision 131 follow-up: values beyond the inspected controls are unknown, so nothing copied from the element's
+        // attributes or text can be shown independent of them (a row's data-testid may be keyed by such a value). Kept: the
+        // safe structural facts (tag, role, visibility, the event's type) and a CSS locator made of tag names and
+        // positions only. The complete case below is unchanged.
+        const blank = (s) => (s ? M.MASKED : '');
+        const structural = (c) => c.strategy === 'css' && !c.scope && /^[A-Za-z0-9_\-\s>+~*:()]+$/.test(String(c.css || c.value || ''));
+        return {
+          ...desc, accessibleName: blank(desc.accessibleName), label: blank(desc.label), ariaLabel: blank(desc.ariaLabel), placeholder: blank(desc.placeholder),
+          title: blank(desc.title), text: blank(desc.text), name: '', id: '', selectionName: '', testAttributes: {},
+          candidates: (desc.candidates || []).filter(structural), masked: true,
+        };
+      }
       const own = !!(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'));
       const rebuilt = complete ? textWithout(el, new Set(choice.masked)) : '';
       const cut = (s) => (complete ? withoutParts(s, values) : (s ? M.MASKED : ''));

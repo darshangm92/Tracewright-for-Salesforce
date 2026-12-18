@@ -272,7 +272,8 @@ the name of the model that wrote it) to the judge model with the same request as
   example a whole table row, records that element's text rebuilt from the page with each masked control written as
   `<MASKED>`: its other text (a product code, a total) stays and no part of a value does, even a one-character value
   right next to a code. Locators made from the element's text are dropped. When the element holds too many controls
-  to inspect (over 1,000), its text, name and text-based locators are not recorded. A grid row is never named by a
+  to inspect (over 1,000), its text, name, copied attributes (id, test ids) and every locator except a CSS path of tag
+  names and positions are not recorded; its role and the kind of step are. A grid row is never named by a
   masked value (a sensitive
   column, or a typed value under "Mask all typed values"); the next key column or the row number is used.
 - **Mask all typed values** on the Record tab does the same for every typed value and every choice in a picklist,
