@@ -30,6 +30,77 @@ export function deviceRects(rects, viewport, image, pad = 2) {
   return out;
 }
 
+/** Rounded rectangles, for comparing two reads without sub-pixel noise. */
+function rectKey(rects) {
+  return (rects || []).map((r) => [r.x, r.y, r.w, r.h].map((v) => Math.round(v)).join(',')).sort().join(';');
+}
+
+/** What must stay the same for a masked area to be in the same place on the image. */
+function readKey(r) {
+  if (!r || r.noScript) return JSON.stringify(r || null);
+  return JSON.stringify([!!r.isTop, r.viewport && [r.viewport.w, r.viewport.h], r.scroll && [Math.round(r.scroll.x), Math.round(r.scroll.y)], r.dpr, r.zoom, r.pinch, rectKey(r.rects)]);
+}
+
+/**
+ * REC-09 / owner decision 130 Did the page move between the read before the capture and the read after it? Scrolling,
+ * resizing, zoom, a frame that came or went, or a masked area that moved by a pixel or more: the image cannot be matched
+ * to either read, so nothing may be stored ('moved'). '' when both reads agree.
+ * @param {object[]} before the frames' reads (TW.screen.maskedRects) before the capture
+ * @param {object[]} after the same after the capture
+ */
+export function layoutChanged(before, after) {
+  const a = (before || []).map(readKey).sort();
+  const b = (after || []).map(readKey).sort();
+  return a.length === b.length && a.every((k, i) => k === b[i]) ? '' : 'moved';
+}
+
+/**
+ * REC-09 / owner decision 130 Device pixels per CSS pixel from the image and the viewport. Browser zoom and the device
+ * pixel ratio both show up here. null when width and height disagree by more than 2 % (the image is not this viewport).
+ * @param {{w:number, h:number}} viewport CSS pixels
+ * @param {{w:number, h:number}} image device pixels
+ */
+export function imageScale(viewport, image) {
+  if (!viewport || !image || !(viewport.w > 0) || !(viewport.h > 0) || !(image.w > 0) || !(image.h > 0)) return null;
+  const sx = image.w / viewport.w;
+  const sy = image.h / viewport.h;
+  return Math.abs(sx - sy) / Math.max(sx, sy) > 0.02 ? null : { sx, sy };
+}
+
+/**
+ * REC-09 / owner decision 130 Can masking be established from these reads? Each frame that the recorder runs in reports
+ * how many drawn frames it holds; every one of them must have answered with the recorder in it. A drawn frame that answered
+ * without it (another site, about:blank) or did not answer cannot be checked. Also refused: too many fields to check, and
+ * a pinch-zoomed page. '' when masking can be established.
+ * @param {object[]} reads one per frame that answered: a maskedRects() result, or {noScript, drawn}
+ */
+export function frameCoverage(reads) {
+  const list = reads || [];
+  for (const r of list) if (r && r.unreliable) return r.unreliable;
+  for (const r of list) if (r && !r.noScript && r.pinch && Math.abs(r.pinch - 1) > 0.001) return 'zoom';
+  if (list.some((r) => r && r.noScript && r.drawn)) return 'unreadableFrame';
+  const expected = list.reduce((n, r) => n + ((r && !r.noScript && r.drawnFrames) || 0), 0);
+  // A hidden child frame (no viewport) does not stand in for a drawn one that stayed silent.
+  const answered = list.filter((r) => r && !r.noScript && !r.isTop && !(r.viewport && (r.viewport.w < 2 || r.viewport.h < 2))).length;
+  return answered < expected ? 'unreadableFrame' : '';
+}
+
+/**
+ * REC-09 / owner decision 130 The boxes to black out on a captured image, or the reason to store nothing.
+ * @param {object[]} before frame reads before the capture
+ * @param {object[]} after frame reads after the capture
+ * @param {{w:number, h:number}} image the captured image's size
+ * @param {{x:number, y:number, w:number, h:number}[]} frameRects whole child frames to black out, in top-frame CSS pixels
+ * @returns {{skip:string, boxes:{x:number, y:number, w:number, h:number}[]}}
+ */
+export function redactionPlan(before, after, image, frameRects) {
+  const problem = frameCoverage(before) || frameCoverage(after) || layoutChanged(before, after);
+  if (problem) return { skip: problem, boxes: [] };
+  const top = (after || []).find((r) => r && r.isTop);
+  if (!top || !imageScale(top.viewport, image)) return { skip: 'scale', boxes: [] };
+  return { skip: '', boxes: deviceRects([...(frameRects || []), ...top.rects], top.viewport, image) };
+}
+
 /**
  * REC-09 / SEC-08 Which screenshots to delete: older than the age cap, then the oldest until the total fits the size
  * cap. Metadata only (the images are never loaded for this).
@@ -65,5 +136,11 @@ export const SKIP_TEXT = {
   hidden: 'no screenshot (the tab was not visible)',
   permission: 'no screenshot (access to all sites is not granted)',
   maskedFrame: 'no screenshot (a masked field in a frame could not be located, so nothing was stored)',
+  // Owner decision 130: where masking cannot be established, nothing is stored.
+  moved: 'no screenshot (the page moved while it was taken, so masked fields could not be placed; nothing was stored)',
+  scale: 'no screenshot (the image did not match the page\'s size, so masked fields could not be placed; nothing was stored)',
+  zoom: 'no screenshot (the page is pinch-zoomed, so masked fields could not be placed; nothing was stored)',
+  tooMany: 'no screenshot (the page has too many fields to check for masking; nothing was stored)',
+  unreadableFrame: 'no screenshot (a frame from another site or a blank frame is shown, and its fields cannot be checked for masking; nothing was stored)',
   error: 'no screenshot (the capture failed)',
 };

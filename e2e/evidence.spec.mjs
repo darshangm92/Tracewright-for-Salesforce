@@ -1,6 +1,7 @@
 // Phase 5 end-to-end: REC-09 screenshots (owner decisions 38 and 39), REC-10 errors, REC-12 multi-tab, SEC-01
 // encryption, TOOL-01..03 and EXP-02 (later tests in this file).
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { test, expect, openFixture, openPanel, storage, waitForStorage, startRecording, stopRecording, FIXTURE, MOCK_BASE, mockReset } from './fixtures.mjs';
 
 /** Point the extension at the mock Groq server (LLM-12 dev override) and save a test key. */
@@ -211,6 +212,14 @@ test.describe('with access to all sites', () => {
     expect(jpg.suggestedFilename()).toMatch(/-step-02\.jpg$/);
     const bytes = await readFile(await jpg.path());
     expect(bytes.subarray(0, 3).toString('hex')).toBe('ffd8ff');
+    // Decision 130: the export is the stored image itself, which was redacted before it was stored; no other copy exists.
+    const shotId = report.facts.evidence.find((x) => x.kind === 'screenshot' && x.step === 2).eventId;
+    const storedHash = await panel.evaluate(async (id) => {
+      const { shotBlob } = await import('/sidepanel/lib/shots.js');
+      const buf = await (await shotBlob(id)).arrayBuffer();
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf))).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }, shotId);
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(storedHash);
     const [txt] = await Promise.all([panel.waitForEvent('download'), tool.getByRole('button', { name: 'Download .txt' }).click()]);
     expect(await readFile(await txt.path(), 'utf8')).toContain('STEPS TO REPRODUCE');
     expect(consoleErrors).toEqual([]);

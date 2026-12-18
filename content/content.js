@@ -175,28 +175,82 @@
   // AUTO-08 The verifier asks which frame this is (null until the handshake has answered).
   TW.frame = { path: () => framePathValue };
 
-  // REC-09 Where masked fields are on screen, read by the worker (scripting.executeScript) just before a capture, so
-  // they are blacked out in the stored image. A field is masked when it is sensitive (SEC-02) or "Mask all typed
-  // values" is on. Plan assumption 3: a child frame holding a masked field is blacked out whole, using frameRect().
-  const EDITABLE = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="image"]),textarea,select,[contenteditable=""],[contenteditable="true"]';
-  const RECT_FIELDS_MAX = 400;
+  // REC-09 Where masked fields are on screen, read by the worker (scripting.executeScript) just before and just after a
+  // capture, so they are blacked out in the stored image. A field is masked when it is sensitive (SEC-02: type, name, id,
+  // label, aria-label, placeholder or the field's API name) or "Mask all typed values" is on. Plan assumption 3: a child
+  // frame holding a masked field is blacked out whole, using frameRect(). Owner decision 130: picklist buttons and lookups
+  // (role combobox) follow the masking of decisions 124 and 125; an open list is blacked out when its combobox is masked,
+  // when it is sensitive itself (its name or API name), or when all typed values are masked; multi-select lists and rich
+  // text are covered the same way. Nothing is written to the page. Too many fields to check is reported, not guessed.
+  const EDITABLE = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="image"]),textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"],[role=combobox]';
+  const RECT_FIELDS_MAX = 1500;
+
+  /** SEC-02 / decision 130 Is an editable control's value masked in a screenshot? */
+  function editableMasked(el) {
+    if (state.maskAllTyped) return true;
+    if (el.matches(COMBOBOX)) return comboboxMasked(el);
+    return M.isSensitiveField({
+      inputType: (el.getAttribute('type') || '').toLowerCase(), name: el.getAttribute('name') || '', id: el.id || '',
+      label: L.labelText(el) || '', ariaLabel: el.getAttribute('aria-label') || '', placeholder: el.getAttribute('placeholder') || '',
+      apiName: apiNameOf(el),
+    }, state.sensitive);
+  }
+
+  /** The text of the elements an `aria-labelledby` names, in the element's own root. */
+  function labelledByText(el) {
+    const ids = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    const r = el.getRootNode();
+    return ids.map((id) => { try { const n = r.querySelector(`#${CSS.escape(id)}`); return n ? L.cleanText(n.textContent || '') : ''; } catch { return ''; } }).join(' ');
+  }
+
+  /**
+   * SEC-02 / decision 130 Is a drawn list (role listbox) masked in a screenshot? Its options are choices: masked with the
+   * combobox that owns them (decision 124's ownership rules), or when the list or the group around it is sensitive by name
+   * or API name (a multi-select's two lists), or when all typed values are masked.
+   */
+  function listMasked(list) {
+    if (state.maskAllTyped) return true;
+    const first = list.querySelector('[role=option]');
+    if (first && comboboxesOf(first).some(comboboxMasked)) return true;
+    const group = list.parentElement && list.parentElement.closest('[role=group],fieldset');
+    const groupName = group ? [group.getAttribute('aria-label') || '', labelledByText(group), L.cleanText((group.querySelector('legend') || {}).textContent || '')].join(' ') : '';
+    return M.isSensitiveField({ id: list.id || '', ariaLabel: list.getAttribute('aria-label') || '', label: `${labelledByText(list)} ${groupName}`.trim(), apiName: apiNameOf(list) }, state.sensitive);
+  }
+
+  function rectOf(el) {
+    const b = el.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 ? { x: b.left, y: b.top, w: b.width, h: b.height } : null;
+  }
+
   function maskedRects() {
     const rects = [];
     let seen = 0;
+    let drawnFrames = 0;
+    let unreliable = '';
+    const add = (el) => { const r = rectOf(el); if (r) rects.push(r); };
     for (const r of collectRoots(document)) {
       for (const el of r.querySelectorAll(EDITABLE)) {
-        if (++seen > RECT_FIELDS_MAX) break;
+        if (++seen > RECT_FIELDS_MAX) { unreliable = 'tooMany'; break; }
         if (isOwnHost(el) || !L.isVisible(el)) continue;
-        const masked = state.maskAllTyped || M.isSensitiveField({
-          inputType: (el.getAttribute('type') || '').toLowerCase(), name: el.getAttribute('name') || '', id: el.id || '',
-          label: L.labelText(el) || '', ariaLabel: el.getAttribute('aria-label') || '', placeholder: el.getAttribute('placeholder') || '',
-        }, state.sensitive);
-        if (!masked) continue;
-        const b = el.getBoundingClientRect();
-        if (b.width > 0 && b.height > 0) rects.push({ x: b.left, y: b.top, w: b.width, h: b.height });
+        if (editableMasked(el)) add(el);
       }
+      for (const list of r.querySelectorAll('[role=listbox]')) {
+        if (++seen > RECT_FIELDS_MAX) { unreliable = 'tooMany'; break; }
+        if (isOwnHost(list) || !L.isVisible(list) || !listMasked(list)) continue;
+        add(list);
+        // Options can be drawn outside their list's own box.
+        for (const o of list.querySelectorAll('[role=option]')) if (L.isVisible(o)) add(o);
+      }
+      // Decision 130: every drawn frame must answer for itself; the worker compares this count with the frames that did.
+      for (const f of r.querySelectorAll('iframe,frame')) { const b = rectOf(f); if (b && b.w >= 2 && b.h >= 2 && L.isVisible(f)) drawnFrames++; }
+      if (unreliable) break;
     }
-    return { isTop, framePath: framePathValue, rects, viewport: { w: window.innerWidth, h: window.innerHeight } };
+    const vv = window.visualViewport;
+    return {
+      isTop, framePath: framePathValue, rects, viewport: { w: window.innerWidth, h: window.innerHeight },
+      scroll: { x: window.scrollX, y: window.scrollY }, dpr: window.devicePixelRatio, pinch: vv ? vv.scale : 1, drawnFrames,
+      ...(unreliable ? { unreliable } : {}),
+    };
   }
   /** The viewport rectangle of a child frame named by its framePath selector (top document and shadow roots). */
   function frameRect(selector) {
