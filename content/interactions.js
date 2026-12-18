@@ -202,12 +202,17 @@
    * @param {{header:string, field:string, text:string}[]} cells
    * @param {string|null} ariaRowIndex
    * @param {{rowKeyColumns:string[], rowLabelColumns:string[]}} gridCfg
+   * @param {(cell:{header:string, field:string, text:string, editable?:boolean})=>boolean} [masked] decision 131: cells
+   *   whose value is masked
    * @returns {{rowKey:string, rowKeyFrom:'column'|'aria-rowindex'|'', rowKeyColumn:string, rowLabel:string}}
    */
-  function chooseRowKey(cells, ariaRowIndex, gridCfg) {
+  function chooseRowKey(cells, ariaRowIndex, gridCfg, masked) {
+    // SEC-02 decision 131: a cell whose value is masked (a sensitive column, or a typed value under "Mask all typed values")
+    // never names a row, and neither does a masked placeholder; the next configured column or the row index is used.
+    const hidden = (x) => x.text === '<MASKED>' || (typeof masked === 'function' && masked(x));
     const find = (names) => {
       for (const n of names || []) {
-        const c = cells.find((x) => x.text && (lower(x.header) === lower(n) || lower(x.field) === lower(n)));
+        const c = cells.find((x) => x.text && !hidden(x) && (lower(x.header) === lower(n) || lower(x.field) === lower(n)));
         if (c) return { cell: c, column: n };
       }
       return null;
@@ -342,7 +347,13 @@
    * @returns {null|{grid:Element, gridName:string, row:Element, cell:Element|null, column:string, columnField:string,
    *   rowKey:string, rowKeyFrom:string, rowKeyColumn:string, rowLabel:string, isHeaderRow:boolean}}
    */
-  function gridCellInfo(el, cfg) {
+  /** Decision 131 Does a cell hold an editable control (its text or value is then a typed value)? */
+  const EDITABLE_CELL = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea,[role=combobox],[role=textbox],[contenteditable=""],[contenteditable="true"]';
+  function editableCell(c) {
+    return deepAll(c, [EDITABLE_CELL]).length > 0;
+  }
+
+  function gridCellInfo(el, cfg, masked) {
     const g = (cfg && cfg.grid) || {};
     const grid = gridOf(el, cfg);
     if (!grid) return null;
@@ -357,9 +368,9 @@
     const col = cell ? headerFor(cell, row, heads, g) : { header: '', field: '' };
     const plain = cells.map((c) => {
       const hf = headerFor(c, row, heads, g);
-      return { header: hf.header, field: hf.field, text: textOf(c) };
+      return { header: hf.header, field: hf.field, text: textOf(c), editable: editableCell(c) };
     });
-    const key = chooseRowKey(plain, row.getAttribute('aria-rowindex'), g);
+    const key = chooseRowKey(plain, row.getAttribute('aria-rowindex'), g, masked);
     return {
       grid, gridName: gridName(grid), row, cell,
       column: col.header, columnField: col.field || (fieldCell ? fieldCell.getAttribute(attr) || '' : ''),
@@ -429,7 +440,11 @@
    * @returns {null|{name:string, columns:{header:string, field:string, quantity:boolean, price:boolean}[],
    *   lines:{rowKey:string, rowLabel:string, quantity:string, prices:Record<string,string>}[], truncated:boolean}}
    */
-  function lineSnapshot(grid, cfg, isVisible) {
+  function lineSnapshot(grid, cfg, isVisible, opts) {
+    // Decision 131: `opts.masked(cell)` says which values are masked; under "Mask all typed values" the quantity is a typed
+    // value even when the cell shows it as text.
+    const masked = (opts && opts.masked) || (() => false);
+    const typedAll = !!(opts && opts.maskAllTyped);
     const g = (cfg && cfg.grid) || {};
     const cpq = (cfg && cfg.cpq) || {};
     const allHeads = headerCells(grid, g);
@@ -445,15 +460,16 @@
       const plain = cells.map((c) => {
         const hf = headerFor(c, row, allHeads, g);
         const ctl = deepAll(c, ['input,select,textarea'])[0];
-        return { header: hf.header, field: hf.field, text: ctl ? controlValue(ctl) : textOf(c) };
+        return { header: hf.header, field: hf.field, text: ctl ? controlValue(ctl) : textOf(c), editable: !!ctl || editableCell(c) };
       });
-      const key = chooseRowKey(plain, row.getAttribute('aria-rowindex'), g);
+      const key = chooseRowKey(plain, row.getAttribute('aria-rowindex'), g, masked);
       const line = { rowKey: key.rowKey, rowLabel: key.rowLabel, quantity: '', prices: {} };
       for (const p of plain) {
         const col = columns.find((c) => (p.field && c.field === p.field) || (p.header && c.header === p.header));
         if (!col) continue;
-        if (col.quantity) line.quantity = p.text;
-        else if (col.price) line.prices[col.header || col.field] = p.text;
+        const v = masked(p) || (typedAll && col.quantity) ? '<MASKED>' : p.text;
+        if (col.quantity) line.quantity = v;
+        else if (col.price) line.prices[col.header || col.field] = v;
       }
       lines.push(line);
     }

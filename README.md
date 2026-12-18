@@ -264,9 +264,16 @@ the name of the model that wrote it) to the judge model with the same request as
   shows are recorded as `<MASKED>`, in the steps and in the page snapshot. The step still says which field the value was
   chosen in, and it keeps no locator for the option (every locator of it would contain the value), so a generated
   script reports that step as a gap. The option's field is found through the list's `aria-controls` or `aria-owns`
-  link, or through the field it sits in. An option in a list that no such field owns is not masked this way.
-- **Mask all typed values** on the Record tab does the same for every typed value and every choice in a picklist or
-  lookup, in the steps and in the page snapshot.
+  link, or through the field it sits in. An option in a list that no field owns is masked when the list itself, the
+  group around it or its field's API name is sensitive (a multi-select's two lists), and then names the list instead.
+- A masked field keeps its name and API name, but its value is also taken out of the element's own text and locators:
+  a native select's option list, the text of a text area or rich text field, and the value of a compound field (the
+  whole field is masked when one of its parts is sensitive). A grid row is never named by a masked value (a sensitive
+  column, or a typed value under "Mask all typed values"); the next key column or the row number is used.
+- **Mask all typed values** on the Record tab does the same for every typed value and every choice in a picklist,
+  lookup or list, in the steps and in the page snapshot, rich text, compound fields and multi-select lists included,
+  and for the typed quantities and editable prices of the CPQ line editor snapshot. A locator that contains
+  `<MASKED>` is never counted as grounded in the recording.
 - Before sending, emails, phone numbers, payment card numbers (Luhn-checked), SSN-like numbers, IBANs, Salesforce
   session ids and `sid=` URL parameters are replaced with placeholders such as `<EMAIL_1>`. The same value always
   gets the same placeholder. Record ids are not masked, with one exception: the id of a record that the recorded steps

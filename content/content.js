@@ -204,17 +204,28 @@
   }
 
   /**
-   * SEC-02 / decision 130 Is a drawn list (role listbox) masked in a screenshot? Its options are choices: masked with the
-   * combobox that owns them (decision 124's ownership rules), or when the list or the group around it is sensitive by name
-   * or API name (a multi-select's two lists), or when all typed values are masked.
+   * SEC-02 decisions 130 and 131 A list's own evidence: all typed values are masked, or the list or the group around it is
+   * sensitive by its name or the field's API name (a multi-select's two lists, a list that no combobox owns).
    */
-  function listMasked(list) {
-    if (state.maskAllTyped) return true;
-    const first = list.querySelector('[role=option]');
-    if (first && comboboxesOf(first).some(comboboxMasked)) return true;
+  function listOwnMasked(list) {
+    return state.maskAllTyped || listSensitive(list);
+  }
+
+  /** SEC-02 decision 131 The sensitivity evidence of a list alone, whatever "Mask all typed values" says. */
+  function listSensitive(list) {
     const group = list.parentElement && list.parentElement.closest('[role=group],fieldset');
     const groupName = group ? [group.getAttribute('aria-label') || '', labelledByText(group), L.cleanText((group.querySelector('legend') || {}).textContent || '')].join(' ') : '';
     return M.isSensitiveField({ id: list.id || '', ariaLabel: list.getAttribute('aria-label') || '', label: `${labelledByText(list)} ${groupName}`.trim(), apiName: apiNameOf(list) }, state.sensitive);
+  }
+
+  /**
+   * SEC-02 / decision 130 Is a drawn list (role listbox) masked in a screenshot? Its options are choices: masked with the
+   * combobox that owns them (decision 124's ownership rules), or by the list's own evidence.
+   */
+  function listMasked(list) {
+    const first = list.querySelector('[role=option]');
+    if (first && comboboxesOf(first).some(comboboxMasked)) return true;
+    return listOwnMasked(list);
   }
 
   function rectOf(el) {
@@ -717,7 +728,11 @@
 
   /** SEC-02 decisions 124 and 125 A combobox's value is masked when its field is sensitive or all typed values are. */
   function comboboxMasked(box) {
-    if (state.maskAllTyped) return true;
+    return state.maskAllTyped || comboboxSensitive(box);
+  }
+
+  /** SEC-02 decision 131 A combobox's sensitivity evidence alone (label, name, id, aria-label, placeholder, API name). */
+  function comboboxSensitive(box) {
     const tag = box.tagName.toLowerCase();
     return M.isSensitiveField({
       inputType: tag === 'input' ? (box.type || 'text').toLowerCase() : '', name: box.getAttribute('name') || '', id: box.id || '',
@@ -737,12 +752,38 @@
    */
   function choiceMasking(el) {
     if (!el || el.nodeType !== 1) return null;
-    const option = el.closest('[role=option]');
+    // Decision 131: an item of a list that holds an option (a multi-select's list item, dragged or clicked) is that option.
+    const inList = el.closest('[role=listbox]');
+    const option = el.closest('[role=option]') || (inList && inList !== el ? el.querySelector('[role=option]') : null);
     if (option) {
       const boxes = comboboxesOf(option);
-      return boxes.some(comboboxMasked) ? { kind: 'option', boxes } : null;
+      if (boxes.length) return boxes.some(comboboxMasked) ? { kind: 'option', boxes } : null;
+      // Decision 131: no combobox owns the list; the list's own evidence decides (an option outside any list: only the
+      // "Mask all typed values" option).
+      const list = option.closest('[role=listbox]');
+      return (list ? listOwnMasked(list) : state.maskAllTyped) ? { kind: 'option', boxes: [], list } : null;
     }
-    return el.matches(COMBOBOX) && comboboxMasked(el) ? { kind: 'combobox', box: el, values: comboboxValues(el) } : null;
+    // Decision 131: a list itself (a drop target, a click on its empty part) shows its options' values in its text.
+    if (el.matches('[role=listbox]')) {
+      const first = el.querySelector('[role=option]');
+      const owners = first ? comboboxesOf(first) : [];
+      const masked = owners.length ? owners.some(comboboxMasked) : listOwnMasked(el);
+      const values = [...el.querySelectorAll('[role=option]')].map((o) => L.cleanText(o.textContent, VALUE_MAX)).filter(Boolean);
+      return masked ? { kind: 'combobox', box: el, values } : null;
+    }
+    if (el.matches(COMBOBOX)) return comboboxMasked(el) ? { kind: 'combobox', box: el, values: comboboxValues(el) } : null;
+    // Decision 131: a masked native select's text lists its options, and a masked text area's or rich text's text is the
+    // typed value itself; both are dropped from the element's text and locators like a picklist's value.
+    const tag = el.tagName;
+    if (tag === 'SELECT') {
+      return editableMasked(el) ? { kind: 'combobox', box: el, values: Array.from(el.options || []).map((o) => L.cleanText(o.textContent, VALUE_MAX)).filter(Boolean) } : null;
+    }
+    if (tag === 'TEXTAREA' || el.isContentEditable || (el.getAttribute('role') === 'textbox' && tag !== 'INPUT')) {
+      if (!editableMasked(el)) return null;
+      const values = [tag === 'TEXTAREA' ? el.value : el.innerText, el.textContent].map((v) => L.cleanText(v, VALUE_MAX)).filter(Boolean);
+      return { kind: 'combobox', box: el, values: [...new Set(values)] };
+    }
+    return null;
   }
 
   /** SEC-02 decision 124 Replace whole occurrences of the values in a text. */
@@ -794,6 +835,12 @@
 
   /** SEC-02 decision 124 The combobox a masked option was chosen in, by its name without its value. */
   function optionOf(choice) {
+    // Decision 131: no combobox owns the list: the list is named, by its own name (never by an option's value).
+    if (!choice.boxes.length) {
+      const list = choice.list;
+      const name = list ? L.cleanText(list.getAttribute('aria-label') || labelledByText(list) || '', 80) : '';
+      return { role: list ? 'listbox' : 'option', name };
+    }
     const named = choice.boxes.map((b) => ({ b, name: withoutValues(L.nameWithoutOwnText(b), comboboxValues(b)) })).filter((x) => x.name);
     // A combobox with a name first, else any control with one (the textbox inside an ARIA 1.0 combobox).
     const pick = named.find((x) => L.roleOf(x.b) === 'combobox') || named[0];
@@ -912,7 +959,7 @@
       if (ctl) return; // the click is replayed on the control
     }
     // REC-14 inside a grid: the click that opens a cell editor is not a step; buttons and links keep the row context.
-    const gi = I.gridCellInfo(el, state.cfg);
+    const gi = gridInfo(el);
     if (gi && gi.row && !gi.isHeaderRow) {
       if (I.isEditTrigger(el, state.cfg)) {
         pendingCell = { info: gi, oldValue: cellValueOf(gi.cell, el), at: Date.now() };
@@ -947,7 +994,7 @@
     }
     if (tag === 'input' && ['checkbox', 'radio'].includes((el.type || '').toLowerCase())) {
       // REC-14: a data checkbox under a column header is a grid edit; a row-selection checkbox keeps its row.
-      const gi = I.gridCellInfo(el, state.cfg);
+      const gi = gridInfo(el);
       if (gi && gi.row && !gi.isHeaderRow && gi.column) {
         emit('gridEdit', el, () => ({ ...rowContext(gi), column: gi.column, columnField: gi.columnField, oldValue: el.checked ? 'unchecked' : 'checked', newValue: el.checked ? 'checked' : 'unchecked' }));
         if (inCpqFrame()) scheduleLines();
@@ -970,7 +1017,7 @@
   function onKeydown(e, el) {
     if (!['Enter', 'Escape', 'Tab'].includes(e.key)) return;
     // REC-14: keys inside a grid cell editor commit or cancel the edit; they are not steps of their own.
-    const gi = I.gridCellInfo(el, state.cfg);
+    const gi = gridInfo(el);
     const editing = (gi && gi.row && !gi.isHeaderRow) || inPendingGrid(gi);
     if (editing && e.key === 'Escape') {
       // Cancelled: Chrome may still fire "change" when the editor is removed; that is not a step.
@@ -1016,6 +1063,19 @@
     return I.composedContains(gi.grid, p) || I.composedContains(p, gi.grid);
   }
 
+  /**
+   * SEC-02 decision 131 Is a grid cell's value masked: its column is sensitive by header or field, or it holds a typed value
+   * while "Mask all typed values" is on. Such a cell never names a row (`chooseRowKey`).
+   */
+  function cellMasked(cell) {
+    return M.isSensitiveField({ label: cell.header || '', name: cell.field || '' }, state.sensitive) || (state.maskAllTyped && !!cell.editable);
+  }
+
+  /** REC-14 Where an element sits in a grid, with decision 131's row-name rule. */
+  function gridInfo(el) {
+    return I.gridCellInfo(el, state.cfg, cellMasked);
+  }
+
   function rowContext(gi) {
     return { rowKey: gi.rowKey, rowKeyFrom: gi.rowKeyFrom, rowKeyColumn: gi.rowKeyColumn, rowLabel: gi.rowLabel, gridName: gi.gridName };
   }
@@ -1047,7 +1107,7 @@
       emit('pickDate', el, (desc) => ({ ...maskedValue(el, desc, v), pickerClicks: n, ...(opener ? { foldOpener: true } : {}) }));
       return true;
     }
-    const gi = I.gridCellInfo(el, state.cfg);
+    const gi = gridInfo(el);
     if (gi && gi.row && !gi.isHeaderRow) return recordGridEdit(el, gi, null);
     if (inPendingGrid(gi)) {
       const p = pendingCell;
@@ -1083,14 +1143,14 @@
     cancelledEditors.delete(raw);
     const tag = raw.tagName.toLowerCase();
     if (!['input', 'select', 'textarea'].includes(tag) || gridOld.has(raw)) return;
-    const gi = I.gridCellInfo(raw, state.cfg);
+    const gi = gridInfo(raw);
     if (gi && gi.row) gridOld.set(raw, I.controlValue(raw));
   }
 
   /** REC-13 dblclick: the worker folds the two clicks before it into this step. */
   function onDblclick(raw) {
     const el = interactiveAncestor(raw);
-    if (I.gridCellInfo(el, state.cfg) && !isGridAction(el, el.tagName.toLowerCase(), el.getAttribute('role') || '')) return; // opens a cell editor
+    if (gridInfo(el) && !isGridAction(el, el.tagName.toLowerCase(), el.getAttribute('role') || '')) return; // opens a cell editor
     emit('dblclick', el, () => ({}));
   }
 
@@ -1212,7 +1272,7 @@
       try {
         const grid = I.lineEditorGrid([...attachedRoots], state.cfg, L.isVisible);
         if (!grid) return;
-        const snap = I.lineSnapshot(grid, state.cfg, L.isVisible);
+        const snap = I.lineSnapshot(grid, state.cfg, L.isVisible, { masked: cellMasked, maskAllTyped: state.maskAllTyped });
         if (snap && snap.lines.length) send({ type: 'cs:lines', snapshot: { ...snap, product: 'cpq', url: location.href } });
       } catch { /* never break the page (NFR-04) */ }
     }, 800);
@@ -1331,6 +1391,24 @@
     return !(control.tagName === 'INPUT' && ['checkbox', 'radio'].includes((control.type || '').toLowerCase()));
   }
 
+  /** SF-05 / decision 131 The drawn editable parts of a field wrapper: inputs, selects, text areas, picklists, rich text, lists. */
+  const PARTS = 'input:not([type=hidden]):not([type=button]):not([type=submit]),select,textarea,[role=combobox],[role=textbox],[role=listbox],[contenteditable=""],[contenteditable="true"]';
+  function editableParts(c) {
+    let list = [];
+    try { list = Array.from(c.querySelectorAll(PARTS)); } catch { list = []; }
+    return list.filter((p) => visible(p));
+  }
+
+  /** SEC-02 decision 131 Is one part of a field sensitive by its own evidence (a compound field's "Card Number" part)? */
+  function partSensitive(p) {
+    if (p.matches(COMBOBOX)) return comboboxSensitive(p);
+    if (p.matches('[role=listbox]')) return listSensitive(p);
+    return M.isSensitiveField({
+      inputType: (p.getAttribute('type') || '').toLowerCase(), name: p.getAttribute('name') || '', id: p.id || '', label: L.labelText(p) || '',
+      ariaLabel: p.getAttribute('aria-label') || '', placeholder: p.getAttribute('placeholder') || '',
+    }, state.sensitive);
+  }
+
   /** SF-05 visible record fields, capped at 120. */
   function recordFields(roots) {
     const cfg = state.cfg;
@@ -1362,9 +1440,12 @@
       const { value, input, picklist } = fieldValue(c);
       if (input || picklist) covered.add(input || picklist);
       wrapped.set(tsn, label);
-      const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : !matchesAny(c, cfg.field.editButton);
+      // Decision 131: the editable parts of the field (a compound field's inputs, rich text, a multi-select's lists).
+      const parts = editableParts(c);
+      const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : parts.length ? false : !matchesAny(c, cfg.field.editButton);
       const required = matchesAny(c, cfg.field.required);
-      const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive) || typedMasked(input || picklist, readOnly);
+      const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive) || parts.some(partSensitive)
+        || typedMasked(input || picklist || parts[0], readOnly);
       fields.push({ label, apiName, object, required, readOnly, value: sensitive ? M.MASKED : L.cleanText(value, 200) });
     }
     // Fallback: labelled form controls outside data-target-selection-name containers (forms, modals), picklists included.
@@ -1461,7 +1542,7 @@
       const grid = I.revenueCloudGrid(roots, cfg, L.isVisible);
       if (grid) {
         context.product = 'revenue-cloud';
-        try { lineEditor = I.lineSnapshot(grid, cfg, L.isVisible); } catch { lineEditor = null; }
+        try { lineEditor = I.lineSnapshot(grid, cfg, L.isVisible, { masked: cellMasked, maskAllTyped: state.maskAllTyped }); } catch { lineEditor = null; }
       }
     }
     return {

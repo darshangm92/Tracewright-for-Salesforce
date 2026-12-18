@@ -95,8 +95,9 @@ function stepParts(e, framework, language) {
   const add = (text, what) => {
     if (text == null) return;
     const s = String(text).trim();
-    // SEC-02 decision 124: <MASKED> stands for a value nobody knows; a locator built from it is not evidence.
-    if (s && s !== masking.MASKED) parts.push({ text: s, what });
+    // SEC-02 decisions 124 and 131: <MASKED> stands for a value nobody knows; a string that holds it anywhere (a name
+    // with the value cut out, a selector around it) is not evidence, so a locator built from it is never grounded.
+    if (s && !s.includes(masking.MASKED)) parts.push({ text: s, what });
   };
   const addCss = (css, what) => {
     add(css, what);
@@ -192,7 +193,9 @@ function unmaskLocator(loc, map) {
 
 /** Is the locator exactly something recorded at this step? Returns the reason or ''. */
 function exactAt(loc, e, parts) {
-  const cands = [...((e.target && e.target.candidates) || []), ...((e.dropTarget && e.dropTarget.candidates) || [])];
+  // Decision 131: a recorded candidate that holds <MASKED> is no evidence either.
+  const holdsMask = (c) => [c.value, c.name, c.css, c.scope && c.scope.name, c.scope && c.scope.selector].some((x) => x != null && String(x).includes(masking.MASKED));
+  const cands = [...((e.target && e.target.candidates) || []), ...((e.dropTarget && e.dropTarget.candidates) || [])].filter((c) => !holdsMask(c));
   for (const c of cands) {
     if (loc.strategy === 'role' ? (c.strategy === 'role' && (c.role === loc.value || c.value === loc.value) && (c.name || '') === (loc.name || '')) : candidateMatches(c, loc)) {
       return 'same as a recorded locator';
