@@ -99,7 +99,11 @@ No build step is needed. `npm install` is only for the developer tests.
 6. **Automation:** choose framework, language, a single file or page objects, and optionally data-driven tests (only
    cases with the same steps share one test and a data file; every value is checked). **Verify locators** checks each
    locator on the page in this tab, highlights matches, and **Fix with AI** proposes a replacement that you can accept
-   only after it matches exactly one visible element on the right page. **Download all as .zip** saves every file of
+   only after it matches exactly one visible element on the right page. As in Playwright, a match counts as visible only
+   when its own box has a width and a height, and a role locator never counts an element hidden from the accessibility
+   tree. Total and visible matches are shown apart: one visible element among hidden copies reads "only with a
+   visibility filter" (an unfiltered Playwright locator fails in strict mode there), and Highlight names the numbered
+   box that is the visible one. **Download all as .zip** saves every file of
    the run (spec, page classes, data files) in the folders their paths name, with the values shown (masked or
    original) and a `README.txt` listing the gaps, code checks and assumptions. Data files keep exact values.
    **Validation status** shows six checks that do not stand in for each other: response format, evidence grounding,

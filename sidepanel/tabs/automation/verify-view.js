@@ -6,7 +6,7 @@
 // it. Owner decision 37: an unknown price is said before Fix with AI is called.
 import { STORAGE_KEYS } from '../../../shared/constants.js';
 import { applyLocatorFix } from '../../../shared/automation.js';
-import { acceptanceHelp, seenAsText } from '../../../shared/verify-check.js';
+import { acceptanceHelp, seenAsText, visibilityNote } from '../../../shared/verify-check.js';
 import { mergeVerification } from '../../../shared/execution-readiness.js';
 import { masking } from '../../../shared/dual.js';
 import { buildFixRequest } from '../../../background/fix-input.js';
@@ -53,7 +53,7 @@ export function verifySection(container) {
     return h('tr', {},
       h('th', { scope: 'row' }, h('strong', { text: l.id || '?' }), l.intent ? h('div', { class: 'hint', text: l.intent }) : null, fixed ? h('div', { class: 'hint', text: 'Fixed with AI' }) : null, flagged ? h('div', { class: 'hint', text: 'Not from the recording' }) : null, suggested ? h('div', { class: 'hint', text: 'Unresolved; unverified suggestion saved' }) : null),
       h('td', { class: 'mono', text: show(locText(l)) + ((l.framePath || []).length ? ` (frame ${l.framePath.map((f) => f.selector).join(' > ')})` : '') }),
-      h('td', {}, h('span', { class: cls, text: res ? res.text : 'Not checked' }), res && res.detail ? h('div', { class: 'hint', text: res.detail }) : null, seenAsText(res) ? h('div', { class: 'hint', text: seenAsText(res) }) : null),
+      h('td', {}, h('span', { class: cls, text: res ? res.text : 'Not checked' }), res && res.detail ? h('div', { class: 'hint', text: res.detail }) : null, seenAsText(res) ? h('div', { class: 'hint', text: seenAsText(res) }) : null, visibilityNote(res) ? h('div', { class: 'hint', text: visibilityNote(res) }) : null),
       h('td', {}, h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn btn-small', text: 'Highlight', 'aria-label': `Highlight ${l.id}`, disabled: !canRun, on: { click: () => highlight(l) } }),
         res && !res.confirmed ? h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'Fix with AI', 'aria-label': `Fix ${l.id} with AI`, disabled: !canRun || !!keyBlock([state.settings.model]), on: { click: () => fix(l, res) } }) : null)));
@@ -136,7 +136,8 @@ export async function verifyOnly(ids) {
 async function highlight(l) {
   const res = await sendMessage({ type: 'verify:highlight', tabId: state.tab.id, locator: l });
   if (!res.ok) setMsg('error', res.error);
-  else setMsg('info', res.count ? `${l.id}: ${res.count} match${res.count === 1 ? '' : 'es'} outlined and numbered on the page (dashed: hidden).` : `${l.id}: nothing to outline${res.inFrame ? '' : '; its frame is not on this page'}.`);
+  // Decision 129: dashed means not visible to a script (hidden, or no width or height); the target is named when one is.
+  else setMsg('info', res.count ? `${l.id}: ${res.count} match${res.count === 1 ? '' : 'es'} outlined and numbered on the page (dashed: hidden).${res.count > 1 && res.target ? ` Number ${res.target} is the visible one.` : ''}` : `${l.id}: nothing to outline${res.inFrame ? '' : '; its frame is not on this page'}.`);
   refresh();
 }
 

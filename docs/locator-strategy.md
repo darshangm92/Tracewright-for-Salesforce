@@ -160,3 +160,37 @@ None of this has been tried with Selenium against the owner's org yet.
   host chain with one CSS selector per hop.
 - **Not done yet:** detecting the div-built checkbox, and the "fails loudly" judgment. Both need Phase 2 generation
   rules.
+
+## Visibility: the verifier, Playwright and Selenium (owner decision 129, 2026-12-18)
+
+**Verify locators** follows the script's engine, Playwright, and Playwright's own end-to-end tests compare the two on the
+same pages:
+
+- A match counts as **visible** only when CSS shows it (`display`, `visibility`, `content-visibility`; opacity does not
+  matter) **and** its own box has a width and a height. A zero-height column header that carries a field's
+  `aria-label` is therefore not a visible match, as for Playwright.
+- `display: contents` has no box: it is visible when something it holds is drawn. SVG elements follow the box rule too.
+- A component host without a size of its own (for example a calendar host whose picker is drawn) is not visible, but
+  the controls inside it are: a host's missing size never hides its content. The result says when a match is such a
+  host, so the locator can point at the control inside.
+- A **role** locator never counts an element that is left out of the accessibility tree (`display: none`,
+  `aria-hidden`), not even in the total, as `getByRole` does not. CSS, XPath, test id, label, placeholder and text
+  locators count every match in the total and only drawn ones as visible.
+- Total and visible matches are reported apart. **Exactly one match** is unique. **One visible match among several**
+  passes "only with a visibility filter": in Playwright an action on the unfiltered locator fails in strict mode, so the
+  code needs `.filter({ visible: true })`; `.first()`, `.last()` and positions are never proposed.
+- When a dialog is open and several visible matches remain, the result says how many are in the open (last) dialog and
+  how many are on the page behind it. Playwright counts both.
+- **Highlight** outlines every match, solid for the ones the count calls visible and dashed for the others, and scrolls
+  to the visible one.
+
+The recorder's own counts (`matchCount`, `totalCount`) and its candidate order are **not** changed by this: they still
+count an element without a size as visible. That needs a separate decision.
+
+**Selenium differences (inferred from Selenium's published `isDisplayed` rules, not tested here):** Selenium has no role
+or label strategy, so these differences matter for CSS, XPath, id and name locators found through `visibleUnique`.
+`isDisplayed()` can return true for an element without a width or a height when it has a text child or a child with a
+size and its `overflow` is not `hidden` (for example a zero-height column header with text in it), where Playwright
+says not visible. It treats `opacity: 0` as not displayed, where Playwright counts the element. So the same locator can
+be unique for Playwright and match two displayed elements for Selenium, or the reverse. Verify locators reports
+Playwright's view; the Selenium view still has to be checked by running the Selenium script.

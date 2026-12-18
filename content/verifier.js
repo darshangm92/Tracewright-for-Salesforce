@@ -4,7 +4,8 @@
 // builds the area snapshot for Fix with AI. Owner decisions 7 and 33: a locator passes only with exactly one
 // visible match in the right frame and shadow-root context. Owner decision 112: role names and labels are compared as the
 // script's engine compares them (content/accname.js), never with the recorder's human-readable label, which leaves the
-// marker of a required field out and so reported a match that a script does not find.
+// marker of a required field out and so reported a match that a script does not find. Owner decision 129: a match counts as
+// visible only when its own box has a width and a height, as in Playwright (`drawn()`); the recorder keeps its own rule.
 (function (root) {
   'use strict';
   const TW = (root.TW = root.TW || {});
@@ -147,7 +148,7 @@
     };
     let els = null;
     let seenAs = [];
-    const others = (css, pred, names) => [...new Set((all(css, (e) => L().isVisible(e) && pred(e)) || []).flatMap(names).filter(Boolean))].slice(0, 3);
+    const others = (css, pred, names) => [...new Set((all(css, (e) => drawn(e) && pred(e)) || []).flatMap(names).filter(Boolean))].slice(0, 3);
     switch (loc.strategy) {
       case 'css':
         els = all(v);
@@ -169,7 +170,9 @@
         const name = A().flat(loc.name);
         // A role without its own selector is looked for everywhere: nav, th and li have their role without an attribute.
         const css = ROLE_SELECTORS[role] || '*';
-        els = all(css, (e) => A().roleOf(e) === role && (!name || A().nameOf(e) === name));
+        // Decision 129: like getByRole, an element left out of the accessibility tree is not a match at all, so the total
+        // is the engine's total (a closed list with display:none is no second match of its combobox's role).
+        els = all(css, (e) => A().roleOf(e) === role && !A().hidden(e) && (!name || A().nameOf(e) === name));
         if (name && els && !els.length) seenAs = others(css, (e) => A().roleOf(e) === role && L().accessibleName(e) === name, (e) => [A().nameOf(e)]);
         break;
       }
@@ -195,12 +198,53 @@
     return { elements: els || [], error: '', ...(seenAs.length ? { seenAs } : {}) };
   }
 
+  /** Does a text node draw anything (a box with a width and a height)? */
+  function textDrawn(node) {
+    const range = node.ownerDocument.createRange();
+    range.selectNode(node);
+    const b = range.getBoundingClientRect();
+    return b.width > 0 && b.height > 0;
+  }
+
   /**
-   * Owner decisions 7 and 112 Is a match visible to this locator? A role locator looks at the accessibility tree, so an
-   * element that is drawn but hidden from it (aria-hidden) is not found by a script.
+   * Owner decision 129 Visible as the script's engine sees it (Playwright's own rule): CSS visibility as before
+   * (`display`, `visibility`, `content-visibility`; opacity does not matter), then the element's own box must have a width
+   * **and** a height. `display: contents` has no box and is judged by what it holds. SVG elements follow the same rule.
+   * Only the element itself counts: a child with a box stays visible when its host (a component without a size) has none.
+   * The recorder keeps its own rule (`TW.locators.isVisible`) for `matchCount`, which this decision does not change.
+   */
+  function drawn(el) {
+    const style = getComputedStyle(el);
+    if (style.display === 'contents') {
+      for (let n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 1 && drawn(/** @type {Element} */ (n))) return true;
+        if (n.nodeType === 3 && textDrawn(/** @type {Text} */ (n))) return true;
+      }
+      return false;
+    }
+    if (!L().isVisible(el) || style.visibility !== 'visible') return false;
+    const b = el.getBoundingClientRect();
+    return b.width > 0 && b.height > 0;
+  }
+
+  /** Decision 129 CSS says it is shown, but its own box has no width or no height (a zero-height column header). */
+  function sizeless(el) {
+    return L().isVisible(el) && getComputedStyle(el).display !== 'contents' && !drawn(el);
+  }
+
+  /** Decision 129 A component around the control: no box of its own, but something inside it (shadow root included) is drawn. */
+  function hostOfDrawn(el) {
+    if (!sizeless(el)) return false;
+    const inside = [...el.querySelectorAll('*'), ...((el.shadowRoot && el.shadowRoot.querySelectorAll('*')) || [])];
+    return inside.some((n) => !isOwn(n) && drawn(n));
+  }
+
+  /**
+   * Owner decisions 7, 112 and 129 Is a match visible to this locator? Drawn as above; a role locator also looks at the
+   * accessibility tree, so an element that is drawn but hidden from it (aria-hidden) is not found by a script.
    */
   function visibleTo(loc, el) {
-    return L().isVisible(el) && !(loc.strategy === 'role' && A().hidden(el));
+    return drawn(el) && !(loc.strategy === 'role' && A().hidden(el));
   }
 
   const DIALOG = '[role="dialog"]:not(#auraError),.slds-modal:not(#auraError),dialog[open]';
@@ -208,6 +252,22 @@
   /** Is an element inside an open dialog (across shadow boundaries)? */
   function inDialog(el) {
     return !!L().closestDeep(el, DIALOG);
+  }
+
+  /**
+   * Decision 129 The active dialog: the last open, drawn dialog in page order (an inner dialog comes after its outer one,
+   * as in the page snapshot's order of decision 124), or null.
+   */
+  function activeDialog() {
+    let last = null;
+    for (const r of deepRoots(document)) for (const d of query(r, DIALOG) || []) if (!isOwn(d) && drawn(d)) last = d;
+    return last;
+  }
+
+  /** Is an element inside the given dialog (across shadow boundaries)? */
+  function within(dialog, el) {
+    for (let n = el; n; n = n.parentElement || (n.getRootNode() && n.getRootNode().host) || null) if (n === dialog) return true;
+    return false;
   }
 
   /**
@@ -224,13 +284,22 @@
       const f = find(loc);
       if (f.error) { results.push({ id: loc.id, status: 'inaccessible', note: f.error, total: 0, visible: 0, text: f.error }); continue; }
       const vis = f.elements.filter((e) => visibleTo(loc, e));
+      // Decision 129: matches that CSS shows but that have no box, and among them component hosts with drawn content.
+      const flat = f.elements.filter((e) => !vis.includes(e) && sizeless(e));
+      const hosts = flat.filter(hostOfDrawn).length;
+      const dialog = vis.length > 1 ? activeDialog() : null;
       results.push({
         id: loc.id,
         status: classify(f.elements.length, vis.length),
         total: f.elements.length,
         visible: vis.length,
         text: countText(f.elements.length, vis.length),
+        // Decision 129: one match of one is unique; one visible among several works only with a visibility filter.
+        uniqueness: vis.length === 1 ? (f.elements.length === 1 ? 'unique' : 'visibleOnly') : null,
         inDialog: vis.length === 1 ? inDialog(vis[0]) : null,
+        ...(flat.length ? { sizeless: flat.length } : {}),
+        ...(hosts ? { hosts } : {}),
+        ...(dialog ? { inActiveDialog: vis.filter((e) => within(dialog, e)).length } : {}),
         ...(f.seenAs ? { seenAs: f.seenAs.map((s) => s.slice(0, 80)) } : {}),
       });
     }
@@ -254,6 +323,8 @@
     const own = (opts && opts.ownPath) || (TW.frame && TW.frame.path()) || null;
     if (own === null || !framePathMatches(loc.framePath, own)) return { count: 0, inFrame: false };
     const f = find(loc);
+    // Decision 129: the same rule as the count, so the solid box and the scroll target are the element Verify called visible.
+    const seen = f.elements.map((e) => visibleTo(loc, e));
     const host = document.createElement(OVERLAY);
     const sr = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
@@ -265,7 +336,7 @@
     f.elements.forEach((el, i) => {
       const r = el.getBoundingClientRect();
       const box = document.createElement('div');
-      box.className = `box${visibleTo(loc, el) ? '' : ' hidden'}`;
+      box.className = `box${seen[i] ? '' : ' hidden'}`;
       box.style.top = `${r.top + window.scrollY - 3}px`;
       box.style.left = `${r.left + window.scrollX - 3}px`;
       box.style.width = `${Math.max(r.width, 4) + 6}px`;
@@ -278,9 +349,17 @@
     });
     document.documentElement.appendChild(host);
     overlay = { host };
-    const firstVisible = f.elements.find((e) => L().isVisible(e));
+    const at = seen.indexOf(true);
+    const firstVisible = at >= 0 ? f.elements[at] : null;
     if (firstVisible && firstVisible.scrollIntoView) firstVisible.scrollIntoView({ block: 'center', inline: 'nearest' });
-    return { count: f.elements.length, inFrame: true };
+    return {
+      count: f.elements.length,
+      visible: seen.filter(Boolean).length,
+      // Numbered as the outlines are; `target` is the box Highlight scrolls to (null when none is visible).
+      boxes: f.elements.map((e, i) => ({ n: i + 1, visible: seen[i], tag: e.tagName.toLowerCase() })),
+      target: at >= 0 ? at + 1 : null,
+      inFrame: true,
+    };
   }
 
   // ------------------------------------------------------------ area snapshot (Fix with AI)
@@ -292,7 +371,7 @@
     const cap = (s) => String(s || '').slice(0, 80);
     return {
       tag: d.tag, role: d.role, accessibleName: cap(d.accessibleName), label: cap(d.label), placeholder: cap(d.placeholder),
-      title: cap(d.title), text: cap(d.text), name: d.name, id: d.id, testAttributes: d.testAttributes, visible: d.visible,
+      title: cap(d.title), text: cap(d.text), name: d.name, id: d.id, testAttributes: d.testAttributes, visible: drawn(el),
       inDialog: inDialog(el), shadowPath: d.shadowPath,
       candidates: (d.candidates || []).slice(0, 3).map((c) => ({ strategy: c.strategy, value: c.value, role: c.role, name: c.name, css: c.css, matchCount: c.matchCount, totalCount: c.totalCount, scope: c.scope ? { selector: c.scope.selector, name: c.scope.name } : undefined })),
     };
@@ -315,7 +394,7 @@
       const start = sh.root || document;
       const target = [loc.name, loc.value, loc.intent].filter(Boolean).join(' ');
       const pool = [];
-      for (const r of deepRoots(start)) for (const e of query(r, INTERACTIVE) || []) if (!isOwn(e) && L().isVisible(e)) pool.push(e);
+      for (const r of deepRoots(start)) for (const e of query(r, INTERACTIVE) || []) if (!isOwn(e) && drawn(e)) pool.push(e);
       nearby = pool.map((e) => ({ e, d: L().describe(e, ctx) }))
         .map((x) => ({ ...x, s: closeness(target, x.d) }))
         .sort((a, b) => b.s - a.s)
@@ -325,5 +404,5 @@
     return { url: location.href, frame: own, error: f.error, matchCount: f.elements.length, matches, nearby };
   }
 
-  TW.verifier = { TESTID_ATTRS, framePathMatches, classify, countText, closeness, find, verifyHere, highlight, clear, areaSnapshot };
+  TW.verifier = { TESTID_ATTRS, framePathMatches, classify, countText, closeness, find, drawn, verifyHere, highlight, clear, areaSnapshot };
 })(globalThis);

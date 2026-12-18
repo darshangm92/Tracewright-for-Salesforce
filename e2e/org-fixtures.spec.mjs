@@ -75,12 +75,17 @@ for (const pathname of [NEW, '/lightning/o/Opportunity/list?filterName=Recent', 
   });
 }
 
-test('AUTO-08 decisions 118, 123 and 127 elements without a size: the extension still counts them as visible, Playwright does not', async ({ context, sw }) => {
-  // The difference that boxRule leaves out above. If this list changes, the open question of decision 123 has changed too.
-  // Decision 127: the closed lists are display:none, as read on the org (checks B and C), so they are no longer on it; on
-  // the org, too, the extension did not count them. The zero-height column headers it did count (check C).
+test('AUTO-08 decisions 118, 123, 127 and 129 elements without a size: the recorder still counts them as visible; the verifier and Playwright do not', async ({ context, sw }) => {
+  // Decision 127: the closed lists are display:none, as read on the org (checks B and C), so they are not on this list; on
+  // the org, too, the extension did not count them. The zero-height column headers it did count (check C). Decision 129
+  // changed the verifier only: the recorder's rule (matchCount, candidate ranking) still counts these elements.
   const { page, tabId } = await openFixture(context, sw, NEW, base);
   await expect(page.getByRole('dialog', { name: 'New Opportunity', exact: true })).toBeVisible();
+  const verifierSees = await sw.evaluate(async (id) => (await chrome.scripting.executeScript({ target: { tabId: id }, func: () => {
+    const { verifier: V } = globalThis.TW;
+    return [...document.querySelectorAll('th[role=columnheader], thead tr')].filter((e) => V.drawn(e)).length;
+  } }))[0].result, tabId);
+  expect(verifierSees).toBe(0);
   expect(await withoutSize(sw, tabId)).toEqual([
     'columnheader Account Name', 'columnheader Close Date', 'columnheader Opportunity Name', 'columnheader Stage',
     'row Opportunity Name Account Name Stage Close Date',

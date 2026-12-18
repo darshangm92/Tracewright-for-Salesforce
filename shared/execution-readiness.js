@@ -53,7 +53,9 @@ function locatorStage(run) {
   const pass = all.filter((l) => l.fixedAt || (seen[l.id] && seen[l.id].confirmed)).length;
   const failed = all.filter((l) => !l.fixedAt && seen[l.id] && !seen[l.id].confirmed);
   if (failed.length) return ['blocked', `${failed.map((l) => l.id).join(', ')} did not match exactly one visible element on the recorded page`];
-  if (pass === all.length) return ['accepted', `all ${all.length} locators matched one visible element on their recorded page`];
+  // Decision 129: say how many passed only with a visibility filter, so the pass is not read as unconditional.
+  const filtered = all.filter((l) => !l.fixedAt && seen[l.id] && seen[l.id].visibleOnly).length;
+  if (pass === all.length) return ['accepted', `all ${all.length} locators matched one visible element on their recorded page${filtered ? `; ${filtered} of them only with a visibility filter` : ''}`];
   return ['unverified', pass ? `${pass} of ${all.length} checked on the page` : 'not checked on the page'];
 }
 
@@ -148,7 +150,7 @@ export function mergeVerification(before, checked) {
   const results = { ...((before && before.results) || {}) };
   for (const [id, r] of Object.entries(checked.results || {})) {
     const here = r.checks && (r.checks.page === 'ok' || r.checks.page === 'framed');
-    if (r.confirmed) results[id] = { confirmed: true, text: r.text, at: checked.at };
+    if (r.confirmed) results[id] = { confirmed: true, text: r.text, at: checked.at, ...(r.uniqueness === 'visibleOnly' ? { visibleOnly: true } : {}) };
     else if (here && ['none', 'hidden', 'multiple'].includes(r.status) && !(results[id] && results[id].confirmed && r.status === 'none')) results[id] = { confirmed: false, text: r.text, at: checked.at };
   }
   return { at: checked.at, results };

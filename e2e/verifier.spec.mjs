@@ -95,7 +95,9 @@ test('AUTO-08 decision 33 Done when: verify finds the broken locator, highlights
   await expect(row('L1')).toContainText('Not checked');
   await verifyNow();
   await expect(verify.locator('#verify-summary')).toHaveText('2 of 3 locators pass on this page.');
-  await expect(row('L1')).toContainText('Exactly one visible match: 2 matches, 1 visible');
+  // Decision 129: the hidden mobile copy of Save is not in the accessibility tree, so a role locator does not count it at
+  // all, as getByRole does not (it was "2 matches, 1 visible" before). The recorder's own count keeps it (decision 7).
+  await expect(row('L1')).toContainText('Exactly one visible match: 1 visible');
   await expect(row('L2')).toContainText('No match: 0 matches');
   await expect(row('L3')).toContainText('Exactly one visible match: 1 visible');
   await expect(row('L1').getByRole('button', { name: 'Fix L1 with AI' })).toHaveCount(0);
@@ -104,7 +106,7 @@ test('AUTO-08 decision 33 Done when: verify finds the broken locator, highlights
 
   // Highlight draws numbered outlines in a closed shadow root on the page; Clear removes them.
   await row('L1').getByRole('button', { name: 'Highlight L1' }).click();
-  await expect(verify.getByText('L1: 2 matches outlined and numbered on the page (dashed: hidden).')).toBeVisible();
+  await expect(verify.getByText('L1: 1 match outlined and numbered on the page (dashed: hidden).')).toBeVisible(); // decision 129, see above
   expect(await page.evaluate(() => !!document.querySelector('tracewright-verify-overlay'))).toBe(true);
   await verify.getByRole('button', { name: 'Clear highlights' }).click();
   await expect.poll(() => page.evaluate(() => !!document.querySelector('tracewright-verify-overlay'))).toBe(false);

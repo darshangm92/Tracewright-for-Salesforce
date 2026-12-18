@@ -5,9 +5,9 @@ const ROLES = ['button', 'link', 'textbox', 'searchbox', 'spinbutton', 'combobox
 
 /**
  * Both engines must name the same elements.
- * @param {{boxRule?:boolean}} [opts] boxRule (decision 118): the page has elements without a size. The extension counts
- *   them as visible (decision 7), Playwright does not, so the extension's side gets Playwright's rule as well: an element
- *   counts when its box has a width and a height. What this leaves out is listed by `withoutSize()`.
+ * @param {{boxRule?:boolean}} [opts] boxRule (decision 118) is kept for the callers: since decision 129 the verifier's own
+ *   rule (`TW.verifier.drawn`) counts an element only when its box has a width and a height, as Playwright does, so it is
+ *   always applied. The recorder's rule still counts elements without a size; `withoutSize()` lists them.
  */
 export async function compareEveryName(page, sw, tabId, { boxRule = false } = {}) {
   // Number every element, open shadow roots included, and let the verifier name the ones that have a role.
@@ -15,7 +15,7 @@ export async function compareEveryName(page, sw, tabId, { boxRule = false } = {}
     const { locators: L, accname: A, verifier: V } = globalThis.TW;
     const els = V.find({ strategy: 'css', value: '*' }).elements.filter((e) => { for (let r = e.getRootNode(); r.host; r = r.host.getRootNode()) if (r.mode === 'closed') return false; return true; });
     els.forEach((e, i) => e.setAttribute('data-tw-e', String(i)));
-    const counts = (e) => { const b = e.getBoundingClientRect(); return L.isVisible(e) && !A.hidden(e) && (!boxRule || (b.width > 0 && b.height > 0)); };
+    const counts = (e) => V.drawn(e) && !A.hidden(e) && (!boxRule || L.isVisible(e));
     const named = els.filter((e) => roles.includes(A.roleOf(e)) && counts(e)).map((e) => ({ role: A.roleOf(e), name: A.nameOf(e), e: e.getAttribute('data-tw-e') }));
     const out = {};
     for (const n of named) (out[JSON.stringify([n.role, n.name])] = out[JSON.stringify([n.role, n.name])] || []).push(n.e);
@@ -37,8 +37,9 @@ export async function compareEveryName(page, sw, tabId, { boxRule = false } = {}
 }
 
 /**
- * Decisions 118 and 123: the elements with a role that the extension counts as visible although their box has no width or no
- * height, as "role name", sorted. Whether they should count is an open owner decision.
+ * Decisions 118, 123 and 129: the elements with a role that the recorder counts as visible although their box has no width
+ * or no height, as "role name", sorted. The verifier no longer counts them (decision 129); the recorder's `matchCount` is
+ * left as it is until its own decision.
  */
 export async function withoutSize(sw, tabId) {
   return sw.evaluate(async ({ id, roles }) => (await chrome.scripting.executeScript({ target: { tabId: id }, args: [roles], func: (roles) => {

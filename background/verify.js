@@ -82,7 +82,10 @@ export async function highlightTab(tabId, loc) {
       return { ready: true, ...v.highlight(l) };
     }, [loc]);
     const count = res.reduce((a, r) => a + (r.count || 0), 0);
-    return { ok: true, count, inFrame: res.some((r) => r.inFrame) };
+    // Decision 129: which numbered box is the one Verify counted as visible (when there is one, in one frame).
+    const visible = res.reduce((a, r) => a + (r.visible || 0), 0);
+    const withTarget = res.filter((r) => r.target);
+    return { ok: true, count, visible, target: visible === 1 && withTarget.length === 1 ? withTarget[0].target : null, inFrame: res.some((r) => r.inFrame) };
   } catch (e) {
     return { ok: false, error: `This page cannot be highlighted: ${/** @type {Error} */ (e).message}` };
   }
