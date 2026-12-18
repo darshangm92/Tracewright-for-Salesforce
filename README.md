@@ -268,7 +268,12 @@ the name of the model that wrote it) to the judge model with the same request as
   group around it or its field's API name is sensitive (a multi-select's two lists), and then names the list instead.
 - A masked field keeps its name and API name, but its value is also taken out of the element's own text and locators:
   a native select's option list, the text of a text area or rich text field, and the value of a compound field (the
-  whole field is masked when one of its parts is sensitive). A grid row is never named by a masked value (a sensitive
+  whole field is masked when one of its parts is sensitive). A click on an element that holds such a field, for
+  example a whole table row, records that element's text rebuilt from the page with each masked control written as
+  `<MASKED>`: its other text (a product code, a total) stays and no part of a value does, even a one-character value
+  right next to a code. Locators made from the element's text are dropped. When the element holds too many controls
+  to inspect (over 1,000), its text, name and text-based locators are not recorded. A grid row is never named by a
+  masked value (a sensitive
   column, or a typed value under "Mask all typed values"); the next key column or the row number is used.
 - **Mask all typed values** on the Record tab does the same for every typed value and every choice in a picklist,
   lookup or list, in the steps and in the page snapshot, rich text, compound fields and multi-select lists included,

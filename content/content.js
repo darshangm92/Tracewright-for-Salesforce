@@ -791,7 +791,88 @@
       const values = [tag === 'TEXTAREA' ? el.value : el.innerText, el.textContent].map((v) => L.cleanText(v, VALUE_MAX)).filter(Boolean);
       return { kind: 'combobox', box: el, values: [...new Set(values)] };
     }
+    // Decision 131 follow-up: any other element (a whole row, a card) whose own text includes masked controls: their
+    // values are cut out of its name, text and locators; the rest of its text (a product code, a computed total) stays.
+    const inside = maskedInside(el);
+    if (!inside.complete || inside.masked.length) return { kind: 'container', box: el, ...inside };
     return null;
+  }
+
+  /** Controls whose value is part of their container's rendered text (an input's value is not). */
+  const VALUE_IN_TEXT = '[role=combobox]:not(input),select,textarea,[role=listbox],[contenteditable=""],[contenteditable="true"],[role=textbox]:not(input)';
+  /** How many such controls one event target is inspected for; beyond it the inspection is incomplete. */
+  const INSIDE_MAX = 1000;
+
+  /**
+   * SEC-02 decision 131 follow-up The masked controls whose value is part of an element's rendered text (picklist
+   * buttons, selects, text areas, rich text, lists), masked by the same rules as everywhere (sensitive, or "Mask all
+   * typed values"), and their values, longest first. `complete` is false when the element holds more such controls than
+   * are inspected: a masked one may be among the rest.
+   * @returns {{masked:Element[], values:string[], complete:boolean}}
+   */
+  function maskedInside(el) {
+    let list = [];
+    try { list = Array.from(el.querySelectorAll(VALUE_IN_TEXT)); } catch { return { masked: [], values: [], complete: false }; }
+    const masked = [];
+    const values = [];
+    for (const d of list.slice(0, INSIDE_MAX)) {
+      if (masked.some((m) => m.contains(d))) continue;
+      if (d.matches('[role=listbox]')) {
+        if (!listMasked(d)) continue;
+        masked.push(d);
+        values.push(...Array.from(d.querySelectorAll('[role=option]')).map((o) => L.cleanText(o.textContent, 1e6)));
+        continue;
+      }
+      if (!editableMasked(d)) continue;
+      masked.push(d);
+      if (d.matches(COMBOBOX)) values.push(...comboboxValues(d), L.cleanText(d.innerText, 1e6));
+      else if (d.tagName === 'SELECT') values.push(...Array.from(d.options || []).map((o) => L.cleanText(o.textContent, 1e6)));
+      else if (d.tagName === 'TEXTAREA') values.push(L.cleanText(d.value, 1e6), L.cleanText(d.textContent, 1e6));
+      else values.push(L.cleanText(d.innerText, 1e6), L.cleanText(d.textContent, 1e6));
+    }
+    return { masked, values: [...new Set(values.filter(Boolean))].sort((a, b) => b.length - a.length), complete: list.length <= INSIDE_MAX };
+  }
+
+  /**
+   * SEC-02 decision 131 follow-up An element's rendered text rebuilt from the page, each masked control's whole subtree
+   * written as <MASKED>. The source of every character is known, so text next to a masked value (a product code, a total)
+   * stays and no part of the value does, also when cells follow each other without a space. Hidden subtrees are left out,
+   * as innerText leaves them out; a space separates boxes that are not inline.
+   */
+  function textWithout(el, masked) {
+    const out = [];
+    let size = 0;
+    const walk = (n) => {
+      if (size > 4000) return;
+      if (n.nodeType === 3) { out.push(n.nodeValue); size += n.nodeValue.length; return; }
+      if (n.nodeType !== 1 || isOwnHost(n) || /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(n.tagName)) return;
+      if (masked.has(n)) { out.push(` ${M.MASKED} `); return; }
+      if (n.checkVisibility && !n.checkVisibility({ checkVisibilityCSS: true })) return;
+      const boxed = getComputedStyle(n).display !== 'inline';
+      if (boxed) out.push(' ');
+      for (const c of n.childNodes) walk(c);
+      if (boxed) out.push(' ');
+    };
+    for (const c of el.childNodes) walk(c);
+    return out.join('');
+  }
+
+  /**
+   * SEC-02 decision 131 follow-up For text whose source is not known character by character (an aria-label, a label, an
+   * attribute): a value of two or more characters is cut wherever it occurs, and a text cut at its length cap that ends in
+   * the start of a value loses that start too. A one-character value cannot be told apart from the text around it, so a
+   * text that holds that character at all is replaced whole.
+   */
+  function withoutParts(s, values) {
+    let out = String(s == null ? '' : s);
+    for (const v of values) {
+      if (v.length < 2) { if (out.includes(v)) return M.MASKED; continue; }
+      out = out.split(v).join(M.MASKED);
+      for (let k = Math.min(v.length - 1, out.length); k >= 3; k--) {
+        if (out.endsWith(v.slice(0, k))) { out = out.slice(0, out.length - k) + M.MASKED; break; }
+      }
+    }
+    return out;
   }
 
   /** SEC-02 decision 124 Replace whole occurrences of the values in a text. */
@@ -815,6 +896,32 @@
       };
     }
     const values = choice.values;
+    if (choice.kind === 'container') {
+      // Decision 131 follow-up. Complete inspection: the rendered text is rebuilt with the masked controls cut out, and a
+      // name that comes from that text follows it; a name given by aria-label or aria-labelledby, labels and attributes
+      // are cut by value. Incomplete inspection: everything derived from the element's text is suppressed.
+      const complete = choice.complete;
+      const own = !!(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'));
+      const rebuilt = complete ? textWithout(el, new Set(choice.masked)) : '';
+      const cut = (s) => (complete ? withoutParts(s, values) : (s ? M.MASKED : ''));
+      const has = (s) => s != null && s !== '' && withoutParts(s, values) !== String(s);
+      const accessibleName = !desc.accessibleName ? '' : own ? cut(desc.accessibleName) : complete ? L.cleanText(rebuilt, 80) : M.MASKED;
+      const testAttributes = {};
+      for (const [k, v] of Object.entries(desc.testAttributes || {})) if (!has(v)) testAttributes[k] = v;
+      return {
+        ...desc, accessibleName, label: cut(desc.label), ariaLabel: cut(desc.ariaLabel), placeholder: cut(desc.placeholder), title: cut(desc.title),
+        text: !desc.text ? '' : complete ? L.cleanText(rebuilt) : M.MASKED, name: has(desc.name) ? '' : desc.name, id: has(desc.id) ? '' : desc.id, testAttributes,
+        // Locators made from the element's text (text, a role name taken from it, label) are dropped; a role name given by
+        // aria-label stays when it holds no value and the inspection was complete. Structural ones (id, CSS, test id,
+        // field wrapper) come from attributes and stay unless they hold a value.
+        candidates: (desc.candidates || []).filter((c) => {
+          if (c.strategy === 'text') return false;
+          if (c.strategy === 'role' || c.strategy === 'label') return complete && own && !has(c.name) && !has(c.value);
+          return ![c.value, c.name, c.css, c.scope && c.scope.name].some(has);
+        }),
+        masked: true,
+      };
+    }
     const pats = values.map(valuePattern);
     const holds = (s) => s != null && s !== '' && pats.some((p) => p.test(String(s)));
     const name = withoutValues(L.nameWithoutOwnText(el), values);

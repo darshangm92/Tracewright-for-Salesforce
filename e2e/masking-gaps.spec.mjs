@@ -169,3 +169,103 @@ test('REC-14 SEC-02 decision 131 grid rows: a chosen picklist value in a cell ne
   expect([check.rowKey, check.rowKeyFrom]).toEqual(['row 2', 'aria-rowindex']);
   expect(consoleErrors).toEqual([]);
 });
+
+/** A row with a safe key (product code), a chosen picklist value, rich text and a computed total. Invented. */
+const ROW_CELLS = (open, close) => [
+  'WID-200', '<button type="button" role="combobox" aria-label="Product Name">Typed Gadget</button>',
+  '<div contenteditable="true" role="textbox" aria-label="Notes">Typed remark</div>', '1062.50',
+].map((c) => `${open}${c}${close}`).join('');
+const ROWS_PAGE = `
+  <table role="grid" aria-label="Lines"><thead><tr><th>Product Code</th><th>Product Name</th><th>Notes</th><th>Net Total</th></tr></thead>
+    <tbody><tr id="g" aria-rowindex="2" tabindex="0">${ROW_CELLS('<td role="gridcell">', '</td>')}</tr></tbody></table>
+  <div role="table" aria-label="Summary"><div role="row" id="t" tabindex="0" style="padding:6px">${ROW_CELLS('<div role="cell" style="display:inline-block;margin:0 8px">', '</div>')}</div></div>`;
+
+test('REC-14 SEC-02 decision 131 a click on a whole grid row: masked editable values leak nowhere; the safe row identity and the computed total stay', async ({ context, sw, extensionId, consoleErrors }) => {
+  const { page, tabId } = await openFixture(context, sw, '/errors');
+  await page.evaluate((h) => { document.body.innerHTML = h; }, ROWS_PAGE);
+  const panel = await begin(context, sw, extensionId, consoleErrors, tabId, page, true);
+  // Whole-row clicks: on the row's own padding area next to the cells, and on a plain cell of each row.
+  await page.locator('#g td').first().click();
+  await page.locator('#t').click({ position: { x: 2, y: 2 } });
+  await page.locator('#t [role=cell]').last().click();
+  await page.evaluate(() => history.pushState({}, '', '/errors?after=rows'));
+  await waitForStorage(sw, 'recording', (r) => r.snapshots.length >= 2 && r.events.filter((e) => e.type === 'click').length >= 2);
+  const { rec, all } = await everywhere(panel, sw);
+  // Model-facing input of script generation: the step lines the automation prompt is built from.
+  const auto = await panel.evaluate(async (r) => {
+    const { formatAutomationStep } = await import('/background/prompts/automation.js');
+    return r.events.map((e, i) => JSON.stringify(formatAutomationStep(e, i + 1, 'playwright', 'TypeScript', {}))).join('\n');
+  }, rec);
+  // The row's step is there, with its safe parts, in the recording, the preview and the script prompt's step lines.
+  for (const text of [all, auto]) expect(text).toContain('WID-200');
+  for (const s of ['Typed Gadget', 'Typed remark']) {
+    expect(all, s).not.toContain(s);
+    expect(auto, s).not.toContain(s);
+  }
+  const rows = rec.events.filter((e) => e.type === 'click' && e.target && e.target.role === 'row');
+  expect(rows.length).toBeGreaterThan(0);
+  for (const e of rows) {
+    // Safe identity and the computed total stay in what the step says about the row.
+    expect(e.target.text).toContain('WID-200');
+    expect(e.target.text).toContain('1062.50');
+    for (const c of e.target.candidates) expect(JSON.stringify(c)).not.toContain('<MASKED>');
+  }
+  expect(consoleErrors).toEqual([]);
+});
+
+/** A plain table row (role=table, so the click is recorded on the row itself) whose cells follow each other without spaces. */
+const tightRow = (cells, attrs = '') => `<div role="table" aria-label="Summary"><div role="row" id="t" tabindex="0" style="padding:6px" ${attrs}>${cells.map((c) => `<div role="cell" style="display:inline-block">${c}</div>`).join('')}</div></div>`;
+
+/** Click the row, then everything a value could leak through: recording, export, preview, script prompt step lines. */
+async function clickRowEverywhere(context, sw, extensionId, consoleErrors, html, maskAll) {
+  const { page, tabId } = await openFixture(context, sw, '/errors');
+  await page.evaluate((h) => { document.body.innerHTML = h; }, html);
+  const panel = await begin(context, sw, extensionId, consoleErrors, tabId, page, maskAll);
+  await page.locator('#t').click({ position: { x: 2, y: 2 } });
+  await waitForStorage(sw, 'recording', (r) => r.events.some((e) => e.type === 'click' && e.target && e.target.role === 'row'));
+  const { rec, all } = await everywhere(panel, sw);
+  const auto = await panel.evaluate(async (r) => {
+    const { formatAutomationStep } = await import('/background/prompts/automation.js');
+    return r.events.map((e, i) => JSON.stringify(formatAutomationStep(e, i + 1, 'playwright', 'TypeScript', {}))).join('\n');
+  }, rec);
+  const row = rec.events.find((e) => e.type === 'click' && e.target && e.target.role === 'row');
+  return { rec, all, auto, row };
+}
+
+test('REC-14 SEC-02 decision 131 a masked one-character value right next to a safe product code and a total: no part of it stays, both safe texts do', async ({ context, sw, extensionId, consoleErrors }) => {
+  // Rendered row text before the fix: "WID-20071062.50". The value "7" is a chosen picklist value (masked by the option).
+  const html = tightRow(['WID-200', '<button type="button" role="combobox" aria-label="Quantity">7</button>', '1062.50']);
+  const { all, auto, row } = await clickRowEverywhere(context, sw, extensionId, consoleErrors, html, true);
+  for (const text of [all, auto]) {
+    for (const s of ['WID-2007', '20071062', '71062.50']) expect(text, s).not.toContain(s);
+    expect(text).toContain('WID-200');
+  }
+  expect(row.target.text).toMatch(/^WID-200 ?<MASKED> ?1062\.50$/);
+  expect(row.target.accessibleName).toMatch(/^WID-200 ?<MASKED> ?1062\.50$/);
+  // No locator is built from the row's rendered text.
+  expect(row.target.candidates.filter((c) => c.strategy === 'text' || c.strategy === 'role')).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+});
+
+test('REC-14 SEC-02 decision 131 a sensitive control after 300 ordinary ones in a row is still found; safe texts stay', async ({ context, sw, extensionId, consoleErrors }) => {
+  const ordinary = Array.from({ length: 300 }, (_, i) => `<button type="button" role="combobox" aria-label="Choice ${i + 1}"></button>`).join('');
+  const html = tightRow(['WID-300', ordinary, '<button type="button" role="combobox" aria-label="Secret Answer">Hidden Pick</button>', '88.00']);
+  const { all, auto, row } = await clickRowEverywhere(context, sw, extensionId, consoleErrors, html, false);
+  // The ordinary controls are empty (a row of blank picklists), so the sensitive value falls inside the recorded text.
+  for (const text of [all, auto]) expect(text, 'Hidden Pick').not.toContain('Hidden Pick');
+  expect(row.target.masked).toBe(true);
+  expect(row.target.text).toMatch(/^WID-300 ?<MASKED> ?88\.00$/);
+  expect(consoleErrors).toEqual([]);
+});
+
+test('REC-14 SEC-02 decision 131 a row too large to inspect completely: its derived text, name and text locators are suppressed', async ({ context, sw, extensionId, consoleErrors }) => {
+  const ordinary = Array.from({ length: 1001 }, (_, i) => `<button type="button" role="combobox" aria-label="Choice ${i + 1}"></button>`).join('');
+  const html = tightRow(['WID-400', ordinary, '<button type="button" role="combobox" aria-label="Secret Answer">Hidden Pick</button>']);
+  const { all, auto, row } = await clickRowEverywhere(context, sw, extensionId, consoleErrors, html, false);
+  for (const text of [all, auto]) expect(text, 'Hidden Pick').not.toContain('Hidden Pick');
+  expect([row.target.text, row.target.accessibleName, row.target.masked]).toEqual(['<MASKED>', '<MASKED>', true]);
+  expect(row.target.candidates.filter((c) => ['text', 'role', 'label'].includes(c.strategy))).toEqual([]);
+  // Structural locators built from attributes stay.
+  expect(row.target.candidates.some((c) => c.strategy === 'id' || c.strategy === 'css')).toBe(true);
+  expect(consoleErrors).toEqual([]);
+});
