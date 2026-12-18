@@ -144,7 +144,9 @@ test('SEC-02 decision 125 "Mask all typed values" masks a choice in a picklist a
   const panel = await openPanel(context, extensionId, tabId, consoleErrors);
   await panel.getByLabel('Mask all typed values').check();
   await startRecording(panel, sw);
-  expect((await waitForStorage(sw, 'recording', (r) => r && r.active)).options.maskAllTyped).toBe(true);
+  // Wait for the first snapshot before acting: right after Start the page may not record yet (the known pitfall). This
+  // test timed out waiting for its events in 2 of 3 full runs on 2026-12-18 and passed alone; this is the likely cause.
+  expect((await waitForStorage(sw, 'recording', (r) => r && r.active && r.snapshots.length >= 1)).options.maskAllTyped).toBe(true);
   await page.bringToFront();
 
   await choose(page, page.getByRole('combobox', { name: 'Colour', exact: true }), 'Ultramarine');
