@@ -394,6 +394,7 @@
   }
 
   function startObserving() {
+    resetValues(true); // decision 134: nothing from an earlier recording on this page
     listen(document);
     const go = () => { attachRoot(document, false); if (inCpqFrame()) scheduleLines(); };
     if (document.documentElement) go();
@@ -414,6 +415,7 @@
     picker.clicks = 0;
     picker.opener = false;
     lastUserStep = null;
+    resetValues(false); // decision 134: a rich text commit still pending at Stop is dropped, never sent later
   }
 
   function teardown() {
@@ -620,7 +622,37 @@
   // ------------------------------------------------------------ REC-01 event capture
 
   const handled = new WeakSet();
-  const recordedValue = new WeakMap();
+  /** REC-01 The last value recorded for a field, or (decision 134) the value it held when it got focus. One per recording. */
+  let recordedValue = new WeakMap();
+  /** Decision 134: text entries the user typed into since they got focus. One per recording. */
+  let typedIn = new WeakSet();
+  /** REC-01 rich text editing host -> its pending 600 ms commit (decision 134: a Map, so Stop can cancel every one). */
+  const editableTimers = new Map();
+
+  /** Rich text: the editing host a value belongs to; any other text entry is its own. */
+  function editHost(el) {
+    return el.isContentEditable ? el.closest('[contenteditable=""],[contenteditable=true]') || el : el;
+  }
+
+  /**
+   * REC-01 decision 134 (correction, 2026-12-21) Each recording starts clean: no pending rich text commit and no value or
+   * typing from an earlier recording on this page. The focused text entry's current value is its starting value, so text
+   * typed before Start (or in the previous recording) is never entered later by a key, a blur's change or a timer.
+   */
+  function resetValues(baselineFocused) {
+    for (const t of editableTimers.values()) clearTimeout(t);
+    editableTimers.clear();
+    recordedValue = new WeakMap();
+    typedIn = new WeakSet();
+    if (!baselineFocused) return;
+    let a = document.activeElement;
+    for (let i = 0; a && i < 12; i++) {
+      const sr = shadowOf(a);
+      if (!sr || !sr.activeElement) break;
+      a = sr.activeElement;
+    }
+    if (a && a.nodeType === 1 && isTextEntry(a)) recordedValue.set(editHost(a), valueOf(editHost(a)));
+  }
 
   /** The real target, drilling into closed shadow roots by point or active element. */
   function realTarget(e) {
@@ -1008,6 +1040,8 @@
 
   /** REC-01 change: one event per committed value (merging happens in the worker). */
   function recordChange(el) {
+    // Decision 134: a commit (key, change or the timer itself) settles a pending rich text commit.
+    if (editableTimers.has(el)) { clearTimeout(editableTimers.get(el)); editableTimers.delete(el); }
     if (cancelledEditors.has(el)) return;
     if (commitSpecial(el)) return;
     const v = valueOf(el);
@@ -1015,8 +1049,6 @@
     recordedValue.set(el, v);
     emit('change', el, (desc) => maskedValue(el, desc, v));
   }
-
-  const editableTimers = new WeakMap();
 
   /**
    * Components (Lightning date pickers, lookups, comboboxes) commit values from script and dispatch a synthetic
@@ -1135,9 +1167,11 @@
   }
 
   function onInput(el) {
+    // Decision 134: the user typed into this field (a key may commit it even without a value seen at focus).
+    const host = editHost(el);
+    typedIn.add(host);
     // Rich text has no change event: commit after 600 ms of no typing.
     if (!el.isContentEditable) return;
-    const host = el.closest('[contenteditable=""],[contenteditable=true]') || el;
     clearTimeout(editableTimers.get(host));
     editableTimers.set(host, setTimeout(() => recordChange(host), 600));
   }
@@ -1153,8 +1187,10 @@
       cancelledEditors.add(el);
       return;
     }
-    // Commit a pending value first so the step order is "enter value, press key".
-    if (isTextEntry(el)) recordChange(el);
+    // Commit a pending value first so the step order is "enter value, press key". Decision 134: only a value the user
+    // changed; `recordChange` compares with the value the field held at focus (`onFocusIn`) or at Start (`resetValues`).
+    // A field without such a value (focus the recorder did not see) is committed only when the user typed into it.
+    if (isTextEntry(el) && (recordedValue.has(el) || typedIn.has(el))) recordChange(el);
     if (editing && isTextEntry(el)) return;
     emit('keydown', el, () => ({ key: e.key }));
   }
@@ -1267,8 +1303,18 @@
     return true;
   }
 
+  /** REC-01 / REC-14 decision 134 A field's value when it gets focus is the value a key or a change is compared with. */
   function onFocusIn(raw) {
     cancelledEditors.delete(raw);
+    if (isTextEntry(raw)) {
+      const host = editHost(raw);
+      // Decision 134 (correction): rich text left and refocused before its 600 ms commit keeps the value from before the
+      // edit, so the pending edit is still seen as changed and committed once (by the timer or a key).
+      if (!editableTimers.has(host)) {
+        recordedValue.set(host, valueOf(host));
+        typedIn.delete(host);
+      }
+    }
     const tag = raw.tagName.toLowerCase();
     if (!['input', 'select', 'textarea'].includes(tag) || gridOld.has(raw)) return;
     const gi = gridInfo(raw);
