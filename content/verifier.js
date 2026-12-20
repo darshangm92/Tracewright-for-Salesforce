@@ -309,9 +309,37 @@
   // ------------------------------------------------------------ highlights (closed shadow root)
 
   let overlay = null;
+  /** AUTO-08 decision 135 Remove the outlines and everything that keeps them in place. */
   function clear() {
-    if (overlay) { overlay.host.remove(); overlay = null; }
+    if (overlay) { overlay.stop(); overlay.host.remove(); overlay = null; }
     return true;
+  }
+
+  /**
+   * AUTO-08 decision 135 Keep outlines on their elements: one placement per frame after any scroll (of the window, or of a
+   * scroll container in the document or in an open shadow root around a matched element) or resize (of the window or of a
+   * matched element). Returns the function that removes the listeners, the observer and a queued frame.
+   */
+  function follow(elements, place) {
+    let frame = 0;
+    const queue = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); };
+    const opts = { capture: true, passive: true };
+    // A scroll event does not leave a shadow root, so each root around a matched element is listened to as well.
+    const targets = new Set([window]);
+    for (const e of elements) {
+      for (let r = e.getRootNode(); r && r !== document && r.host; r = r.host.getRootNode()) targets.add(r);
+    }
+    for (const t of targets) t.addEventListener('scroll', queue, opts);
+    window.addEventListener('resize', queue, opts);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(queue) : null;
+    if (ro) for (const e of elements) ro.observe(e);
+    return () => {
+      for (const t of targets) t.removeEventListener('scroll', queue, opts);
+      window.removeEventListener('resize', queue, opts);
+      if (ro) ro.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
   }
 
   /**
@@ -333,25 +361,32 @@
       + '.box.hidden{border-style:dashed;border-color:#7a2e0e}'
       + '.n{position:absolute;top:-12px;left:-12px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#b42318;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center}';
     sr.appendChild(style);
-    f.elements.forEach((el, i) => {
-      const r = el.getBoundingClientRect();
+    const boxes = f.elements.map((el, i) => {
       const box = document.createElement('div');
       box.className = `box${seen[i] ? '' : ' hidden'}`;
-      box.style.top = `${r.top + window.scrollY - 3}px`;
-      box.style.left = `${r.left + window.scrollX - 3}px`;
-      box.style.width = `${Math.max(r.width, 4) + 6}px`;
-      box.style.height = `${Math.max(r.height, 4) + 6}px`;
       const n = document.createElement('span');
       n.className = 'n';
       n.textContent = String(i + 1);
       box.appendChild(n);
       sr.appendChild(box);
+      return box;
+    });
+    // Decision 135: placed from the elements' boxes as they are now, in document coordinates.
+    const place = () => f.elements.forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      const s = boxes[i].style;
+      s.top = `${r.top + window.scrollY - 3}px`;
+      s.left = `${r.left + window.scrollX - 3}px`;
+      s.width = `${Math.max(r.width, 4) + 6}px`;
+      s.height = `${Math.max(r.height, 4) + 6}px`;
     });
     document.documentElement.appendChild(host);
-    overlay = { host };
     const at = seen.indexOf(true);
     const firstVisible = at >= 0 ? f.elements[at] : null;
+    // Decision 135: scroll first, then place, so a scroll container inside a dialog does not leave the boxes behind.
     if (firstVisible && firstVisible.scrollIntoView) firstVisible.scrollIntoView({ block: 'center', inline: 'nearest' });
+    place();
+    overlay = { host, stop: follow(f.elements, place) };
     return {
       count: f.elements.length,
       visible: seen.filter(Boolean).length,

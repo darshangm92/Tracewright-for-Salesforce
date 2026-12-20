@@ -182,7 +182,8 @@ same pages:
 - When a dialog is open and several visible matches remain, the result says how many are in the open (last) dialog and
   how many are on the page behind it. Playwright counts both.
 - **Highlight** outlines every match, solid for the ones the count calls visible and dashed for the others, and scrolls
-  to the visible one.
+  to the visible one. The outlines stay on their elements when the page, a dialog's body or a scroll container inside an
+  open shadow root scrolls, and when the window or a matched element is resized; Clear removes them and stops following.
 
 The recorder's own counts (`matchCount`, `totalCount`) and its candidate order are **not** changed by this: they still
 count an element without a size as visible. That needs a separate decision.
