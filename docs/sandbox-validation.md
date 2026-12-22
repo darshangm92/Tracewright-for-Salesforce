@@ -22,6 +22,7 @@ The pass must cover at least the following. Each item points to the lines that c
 | Phase 5: screenshots, errors and tabs on real Lightning pages; a bug report from them | I1 to I4 |
 | Phase 5 Done-when: a data tree plan imports into a scratch org without errors; cleanup removes only those records | I5, I6 |
 | Phase 5: one real Xray Cloud import with the recorded mapping (decision 43) | I7 |
+| One real Zephyr Scale Cloud import with the preset as exported (decision 139) | I9 (passed 2026-12-22) |
 
 Results go back into the phase reports (pass or fail per line). Every failed selector is fixed in
 `shared/sf-config.js` (or, without a code change, in **Settings > Salesforce selector config**), then marked with a
@@ -179,7 +180,7 @@ Lines are numbered H1 to H9 for the table above.
 
 You also need: a **scratch org** (`sf org create scratch --definition-file config/project-scratch-def.json --alias tw-scratch`,
 or any scratch org with Accounts and Opportunities), and a **Jira Cloud** project with **Xray Cloud** where you may
-import tests. Lines are numbered I1 to I7 for the table above.
+import tests (I9: Zephyr Scale Cloud). Lines are numbered I1 to I9 for the table above.
 
 - [ ] **I1** Screenshots (decisions 38, 39): turn **Screenshots** on. The panel explains why it needs access to all
       sites before Chrome asks. Allow it. Record a Lightning record edit with a password-like or sensitive field
@@ -216,6 +217,14 @@ import tests. Lines are numbered I1 to I7 for the table above.
       profile is then marked tenant-confirmed.
 - [ ] **I8** Model comparison with a real key: compare gpt-oss-120b and gpt-oss-20b; the judge is qwen (or the model you
       choose); the costs and the judge scores look plausible.
+- [x] **I9** Zephyr Scale Cloud (decision 139): with the same kinds of values as I7, Results > Download for > **Zephyr
+      Scale**. In Zephyr Scale, Test Cases > More > Import from File > Excel CSV; keep the headers as exported. Every
+      column maps by itself; each case becomes one test case with its steps (a row with an empty Name is a further
+      step); the folders are created; labels split on the comma; every value arrives exactly as written. In the Data
+      Mapping step, Medium has no match in the default priorities and maps to Normal.
+      **Passed 2026-12-22** on Jira Cloud: three cases (3, 4 and 1 steps) imported with no mapping changed, values
+      starting with `=`, `+`, `-` and `@`, quotes, a comma and two-line cells exact, Medium mapped to Normal. Zephyr
+      Scale Data Center and Zephyr Squad were not checked.
 
 ### J. Phase 6: zip export and local model (decisions 48 to 50; A20)
 

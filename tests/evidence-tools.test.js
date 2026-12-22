@@ -226,11 +226,32 @@ test('EXP-02 decision 43 decision 44 the Xray Cloud profile: named so, one row p
   assert.match(guide, /Record the mapping that worked/);
 });
 
+test('EXP-02 A11 decision 139 the Zephyr Scale preset: confirmed on Zephyr Scale Cloud, headers the wizard maps by itself, guide with Medium to Normal (golden)', () => {
+  const z = PRESETS.find((p) => p.id === 'zephyr-scale');
+  assert.match(z.status, /^Confirmed with a Zephyr Scale Cloud import/);
+  assert.match(z.status, /Not confirmed for Zephyr Scale Data Center; not for Zephyr Squad/);
+  // The headers the Cloud wizard mapped automatically on 2026-12-22: changing one breaks the automatic mapping.
+  assert.deepEqual(z.columns.map((c) => c.header), ['Name', 'Objective', 'Precondition', 'Folder', 'Priority', 'Labels',
+    'Test Script (Step-by-Step) - Step', 'Test Script (Step-by-Step) - Test Data', 'Test Script (Step-by-Step) - Expected Result']);
+  assert.equal(z.layout, 'rows');
+  assert.equal(z.stepsOnFirstRow, true);
+  assert.ok(z.columns.every((c) => !c.repeat), 'an empty Name continues the case above, so no column repeats');
+  const guide = mappingGuide(z, { file: 'z.csv', count: 3 });
+  golden('tm-zephyr-scale-guide.txt', guide);
+  assert.match(guide, /Test Cases > More > Import from File > Excel CSV/);
+  assert.match(guide, /maps Medium to Normal/);
+  assert.match(guide, /- Test Script \(Step-by-Step\) - Test Data -> Test Script \(Step-by-Step\) - Test Data \(from: /);
+  assert.doesNotMatch(guide, /the field your project uses/);
+  const copy = duplicateProfile(z, new Set(allProfiles([]).map((p) => p.id)));
+  assert.match(copy.status, /verify with your tool's import wizard/, 'an edited copy is not the confirmed preset');
+  assert.doesNotMatch(mappingGuide(PRESETS.find((p) => p.id === 'testrail'), { file: 't.csv', count: 1 }), /Zephyr/);
+});
+
 test('EXP-02 the other presets and both layouts (goldens); user profiles are validated', () => {
   const cases = sampleSuite().testCases;
   for (const id of ['testrail', 'zephyr-scale', 'azure-devops']) {
     const p = PRESETS.find((x) => x.id === id);
-    assert.match(p.status, /Verify with your tool's import wizard/);
+    if (id !== 'zephyr-scale') assert.match(p.status, /Verify with your tool's import wizard/);
     golden(`tm-${id}.csv`, profileToCsv(cases, p, {}));
   }
   const ado = profileToCsv(cases, PRESETS.find((x) => x.id === 'azure-devops'), {}).split('\r\n');

@@ -1,0 +1,19 @@
+Tracewright export profile: Zephyr Scale
+Status: Confirmed with a Zephyr Scale Cloud import (Excel CSV). Not confirmed for Zephyr Scale Data Center; not for Zephyr Squad.
+File: z.csv (3 tests, one row per step; no column repeats on every row).
+Zephyr Scale import data, not spreadsheet-safe (owner decision 44). Values are exact, including cells that start with = + - @. Import the file as downloaded; opening and resaving it in a spreadsheet application may alter values or evaluate formula-like cells.
+Encoding UTF-8 with a byte order mark; comma delimiter; every cell quoted, inner quotes doubled; line breaks inside cells.
+
+Map these columns in the import wizard:
+- Name -> Name (required; a row with an empty Name is a further step of the case above) (from: Title)
+- Objective -> Objective (from: Expected result)
+- Precondition -> Precondition (from: Preconditions)
+- Folder -> Folder (a "/" path; missing folders are created) (from: Module)
+- Priority -> Priority (Medium becomes Normal unless your project has Medium) (from: Priority)
+- Labels -> Labels (comma-separated) (from: Tags as labels (spaces become _), comma-separated)
+- Test Script (Step-by-Step) - Step -> Test Script (Step-by-Step) - Step (from: Step action)
+- Test Script (Step-by-Step) - Test Data -> Test Script (Step-by-Step) - Test Data (from: Test data (on the first step row))
+- Test Script (Step-by-Step) - Expected Result -> Test Script (Step-by-Step) - Expected Result (from: Step expected result)
+
+Zephyr Scale Cloud: Test Cases > More > Import from File > Excel CSV. With the headers unchanged, the wizard maps every column by itself. A row with an empty Name adds a step to the test case above it. Folder paths use "/" and missing folders are created. Labels are split on the comma; tick "Automatically create unmapped labels" to create new ones.
+Priority: Zephyr Scale's default list is High, Normal, Low, so the wizard maps Medium to Normal unless your project has a Medium priority. Check the Data Mapping step.

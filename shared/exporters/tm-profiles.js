@@ -66,8 +66,20 @@ export const PRESETS = [
     columns: [col('ID', 'id'), col('Title', 'title'), col('Section', 'module'), col('Type', 'type'), col('Priority', 'priority'), col('Preconditions', 'preconditions'), col('Steps', 'stepsAll'), col('Expected Result', 'stepsExpectedAll'), col('References', 'acceptanceCriteria')],
   },
   {
-    id: 'zephyr-scale', name: 'Zephyr Scale', builtIn: true, tool: 'zephyr-scale', layout: 'rows', stepsOnFirstRow: true, status: 'Verify with your tool\'s import wizard (A11).',
-    columns: [col('Name', 'title'), col('Objective', 'expectedResult'), col('Precondition', 'preconditions'), col('Folder', 'module'), col('Priority', 'priority'), col('Labels', 'labels'), col('Test Script (Step-by-Step) - Step', 'stepAction'), col('Test Script (Step-by-Step) - Test Data', 'stepData'), col('Test Script (Step-by-Step) - Expected Result', 'stepExpected')],
+    // Owner decision 139: confirmed by a real Zephyr Scale Cloud import (all columns mapped by header, exact values kept).
+    id: 'zephyr-scale', name: 'Zephyr Scale', builtIn: true, tool: 'zephyr-scale', layout: 'rows', stepsOnFirstRow: true,
+    status: 'Confirmed with a Zephyr Scale Cloud import (Excel CSV). Not confirmed for Zephyr Scale Data Center; not for Zephyr Squad.',
+    columns: [
+      col('Name', 'title', { mapTo: 'Name (required; a row with an empty Name is a further step of the case above)' }),
+      col('Objective', 'expectedResult', { mapTo: 'Objective' }),
+      col('Precondition', 'preconditions', { mapTo: 'Precondition' }),
+      col('Folder', 'module', { mapTo: 'Folder (a "/" path; missing folders are created)' }),
+      col('Priority', 'priority', { mapTo: 'Priority (Medium becomes Normal unless your project has Medium)' }),
+      col('Labels', 'labels', { mapTo: 'Labels (comma-separated)' }),
+      col('Test Script (Step-by-Step) - Step', 'stepAction', { mapTo: 'Test Script (Step-by-Step) - Step' }),
+      col('Test Script (Step-by-Step) - Test Data', 'stepData', { mapTo: 'Test Script (Step-by-Step) - Test Data' }),
+      col('Test Script (Step-by-Step) - Expected Result', 'stepExpected', { mapTo: 'Test Script (Step-by-Step) - Expected Result' }),
+    ],
   },
   {
     id: 'azure-devops', name: 'Azure DevOps', builtIn: true, tool: 'azure-devops', layout: 'rows', stepsOnFirstRow: false, status: 'Verify with your tool\'s import wizard (A11).',
@@ -230,6 +242,11 @@ export function mappingGuide(profile, o) {
   if (profile.tool === 'xray-cloud') {
     lines.push('', 'Xray Cloud: Test Case Importer > CSV. Map Issue Id, Summary and Test Type (required). Rows with the same Issue Id become one test; the Action, Data and Result columns are its manual steps. Preconditions are in the Description; they do not create Precondition issues.',
       'Record the mapping that worked in docs/sandbox-validation.md (section I) so this profile can be marked tenant-confirmed.');
+  }
+  if (profile.tool === 'zephyr-scale') {
+    // Owner decision 139: what the Zephyr Scale Cloud wizard did with this file.
+    lines.push('', 'Zephyr Scale Cloud: Test Cases > More > Import from File > Excel CSV. With the headers unchanged, the wizard maps every column by itself. A row with an empty Name adds a step to the test case above it. Folder paths use "/" and missing folders are created. Labels are split on the comma; tick "Automatically create unmapped labels" to create new ones.',
+      'Priority: Zephyr Scale\'s default list is High, Normal, Low, so the wizard maps Medium to Normal unless your project has a Medium priority. Check the Data Mapping step.');
   }
   return lines.join('\n') + '\n';
 }
