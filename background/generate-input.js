@@ -3,7 +3,7 @@ import { MAX_CASES_MIN, MAX_CASES_MAX } from '../shared/constants.js';
 import { masking } from '../shared/dual.js';
 import { withoutFakePaths } from '../shared/fake-path.js';
 import { effectiveSfConfig } from '../shared/settings.js';
-import { splitLoginSteps } from '../shared/automation.js';
+import { splitLoginSteps, withoutLoginSnapshots } from '../shared/automation.js';
 import { recordIdEvidence } from '../shared/record-ids.js';
 import { recordRefs, sendableText, withoutCreatedIds } from '../shared/record-refs.js';
 import { buildTestCasePrompt } from './prompts/testcases.js';
@@ -97,7 +97,7 @@ export function generationOptions(settings) {
  * case starts authenticated.
  * GEN-10 / SF-08 / SF-10: the recording's story, running user and the stored field metadata are added.
  * @param {any} settings merged settings
- * @param {any} recording current recording
+ * @param {any} stored current recording
  * GEN-06: the run is split into batches (`batches[]`, each with its own messages and estimate; `estimate` is the
  * total). `extras.batchIndex` picks the batch whose messages are returned as `system` and `user`, and
  * `extras.avoidTitles` lists the titles generated so far for batch 2 onward. GEN-03: `settings.generation.sections`
@@ -105,7 +105,8 @@ export function generationOptions(settings) {
  * @param {{metadata?:any[], focus?:{criteria:string[], avoidTitles:string[], startId:number}, sections?:object,
  *          maskSeed?:{placeholder:string, value:string}[]|null, batchIndex?:number, avoidTitles?:string[]}} [extras]
  */
-export function buildGenerationRequest(settings, recording, extras = {}) {
+export function buildGenerationRequest(settings, stored, extras = {}) {
+  const recording = withoutLoginSnapshots(stored, effectiveSfConfig(settings).login); // decision 159
   const context = generationContext(recording);
   const selected = new Set(settings.packs.selected || []);
   const packs = effectivePacks(settings.packs.overrides, settings.packs.custom).filter((p) => selected.has(p.id));

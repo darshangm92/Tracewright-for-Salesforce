@@ -315,6 +315,10 @@ test('decision 17 AUTO-05 GEN-01 recorded login steps are marked on the Record t
   await page.bringToFront();
   await page.getByLabel('Username').fill('qa.fixture.user');
   await page.getByLabel('Username').press('Tab');
+  // Decision 159: a snapshot met the login page while the username was in it. Taken on purpose, so it does not depend on
+  // timing: the recording keeps it, no request uses it.
+  await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'rec:snapshot' }));
+  await waitForStorage(sw, 'recording', (r) => r.snapshots.some((s) => new URL(s.url).pathname === '/login' && s.fields.some((f) => f.value === 'qa.fixture.user')));
   await page.getByLabel('Password').fill('not-a-real-secret');
   await page.getByLabel('Password').press('Tab');
   await page.getByRole('button', { name: 'Log In' }).click();

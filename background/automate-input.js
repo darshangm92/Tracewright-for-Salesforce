@@ -4,7 +4,7 @@ import { FRAMEWORKS, AUTOMATION_TOKENS_BASE, AUTOMATION_TOKENS_PER_CASE } from '
 import { masking } from '../shared/dual.js';
 import { withoutFakePaths } from '../shared/fake-path.js';
 import { effectiveSfConfig } from '../shared/settings.js';
-import { splitLoginSteps } from '../shared/automation.js';
+import { splitLoginSteps, withoutLoginSnapshots } from '../shared/automation.js';
 import { groundingEvidence } from '../shared/grounding.js';
 import { recordIdEvidence } from '../shared/record-ids.js';
 import { recordRefs, sendableText, withoutCreatedIds, refMaskEntries } from '../shared/record-refs.js';
@@ -38,14 +38,15 @@ export function expectedAutomationTokens(caseCount) {
  * AUTO-01..07 / SEC-02 / decision 16 / LLM-08 Build the masked automation messages and the pre-flight estimate.
  * The masker continues the generation run's mapping, so a value keeps its placeholder from the test cases.
  * @param {any} settings merged settings
- * @param {any} recording current recording
+ * @param {any} stored current recording
  * @param {any} results current test case results
  * @param {string[]} caseIds selected case ids
  * @param {{dataDriven?:boolean}} [over] AUTO-04 / decision 32 fallback: generate again without data-driven
  */
-export function buildAutomationRequest(settings, recording, results, caseIds, over = {}) {
+export function buildAutomationRequest(settings, stored, results, caseIds, over = {}) {
   const { framework, language } = automationTarget(settings);
   const cfg = effectiveConfig(settings);
+  const recording = withoutLoginSnapshots(stored, cfg.login); // decision 159
   const wanted = new Set(caseIds || []);
   const cases = ((results && results.testCases) || []).filter((c) => wanted.has(c.id));
   const reference = String(((settings.automation || {}).references || {})[referenceKey(framework, language)] || '');

@@ -5,7 +5,7 @@ import { withoutFakePaths } from '../shared/fake-path.js';
 import { recordIdEvidence } from '../shared/record-ids.js';
 import { recordRefs, sendableText } from '../shared/record-refs.js';
 import { bugFacts, BUG_DESCRIPTION_MAX } from '../shared/bug-report.js';
-import { splitLoginSteps } from '../shared/automation.js';
+import { splitLoginSteps, withoutLoginSnapshots } from '../shared/automation.js';
 import { effectiveSfConfig } from '../shared/settings.js';
 import { buildBugReportPrompt } from './prompts/bugreport.js';
 import { estimateRun } from './llm/usage.js';
@@ -28,7 +28,7 @@ export function buildBugRequest(settings, recording, p) {
   if (!recording || !recording.events || !recording.events.length) throw new Error('Record a flow first, or open one from the library.');
   const description = String(p.description || '').trim().slice(0, BUG_DESCRIPTION_MAX);
   const login = splitLoginSteps(recording.events, effectiveSfConfig(settings).login);
-  const context = latestContext(recording);
+  const context = latestContext(withoutLoginSnapshots(recording, effectiveSfConfig(settings).login)); // decision 159
   const facts = bugFacts(recording, {
     from: p.from, to: p.to, shotIds: p.shotIds, errorIds: p.errorIds, browser: p.browser,
     loginIds: login.removed.map((e) => e.id), objectName: context.objectApiName || context.pageType || '', date: p.date,

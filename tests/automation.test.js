@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FRAMEWORKS, LANGUAGE_INFO, REFERENCE_MAX } from '../shared/constants.js';
-import { defaultSettings, mergeSettings } from '../shared/settings.js';
+import { defaultSettings, mergeSettings, effectiveSfConfig } from '../shared/settings.js';
 import { sfConfig, masking } from '../shared/dual.js';
 import { validate, AUTOMATION_SCHEMA } from '../shared/schema.js';
 import {
-  isLoginEvent, splitLoginSteps, codeIssues, todoComments, gapHasTodo, ensureGapTodos, missingCases, processAutomation,
+  isLoginEvent, splitLoginSteps, withoutLoginSnapshots, codeIssues, todoComments, gapHasTodo, ensureGapTodos, missingCases, processAutomation,
   mergeRuns, filesForMode, filesToMarkdown, fallbackScriptName,
 } from '../shared/automation.js';
 import { nativeFilename, classNameIn, scriptBaseName } from '../shared/exporters/filenames.js';
@@ -14,6 +14,9 @@ import { buildAutomationPrompt, SELENIUM_HELPERS, formatAutomationStep } from '.
 import { buildAutomationRequest, automationTarget, expectedAutomationTokens } from '../background/automate-input.js';
 import { automationFromText } from '../background/parse-automation.js';
 import { buildGenerationRequest } from '../background/generate-input.js';
+import { buildReviewRequest } from '../background/quality-input.js';
+import { buildDataSetupRequest } from '../background/datasetup-input.js';
+import { buildBugRequest } from '../background/bug-input.js';
 import { AUTHENTICATED_PRECONDITION } from '../background/prompts/testcases.js';
 import { locatorHint } from '../shared/locator-hints.js';
 import { mockAutomation } from '../e2e/mock-groq.mjs';
@@ -117,6 +120,48 @@ test('AUTO-05 login steps: login URLs, the login form on a My Domain root, and t
   assert.equal(split.removed.length, 4, 'the root navigation, username, password and Login');
   assert.deepEqual(split.typedValues, ['qa.user@acme.com'], 'masked values are not kept');
   assert.equal(split.kept[0].url, `${HOST}/lightning/o/Opportunity/new`);
+});
+
+test('decision 159 AUTO-05: which page snapshots are of a login page', () => {
+  const login = effectiveSfConfig(defaultSettings()).login;
+  const snap = (url, fields = []) => ({ url, context: {}, fields });
+  const user = { label: 'Username', value: 'qa.user@acme.com' };
+  const left = (snapshots, events = []) => withoutLoginSnapshots({ events, snapshots }, login).snapshots.map((s) => s.url);
+  const root = 'https://acme--uat.sandbox.my.salesforce.com/';
+  const app = `${HOST}/lightning/o/Opportunity/new`;
+  assert.deepEqual(left([snap('https://test.salesforce.com/', [user]), snap(`${HOST}/login`, [user]), snap(app)]), [app]);
+  // A My Domain root: login steps were recorded on it (a query string does not matter), or its form shows a masked field.
+  assert.deepEqual(left([snap(`${root}?ec=302`, [user]), snap(app)], recording().events), [app]);
+  assert.deepEqual(left([snap(root, [user, { label: 'Password', value: '<MASKED>' }])]), []);
+  // Not a login: a root without a login form, and a masked field on any other page.
+  assert.deepEqual(left([snap(root), snap(app, [{ label: 'Portal Password', value: '<MASKED>' }])]), [root, app]);
+  // Nothing to leave out: the same recording. The stored recording is never changed.
+  const clean = { events: [], snapshots: [snap(app)] };
+  assert.equal(withoutLoginSnapshots(clean, login), clean);
+  assert.equal(withoutLoginSnapshots(null, login), null);
+  const stored = { events: [], snapshots: [snap(`${HOST}/login`)] };
+  withoutLoginSnapshots(stored, login);
+  assert.equal(stored.snapshots.length, 1);
+});
+
+test('decision 159 decision 17: no request carries the snapshot of a login page, whatever its position', () => {
+  const loginSnap = { url: 'https://acme--uat.sandbox.my.salesforce.com/', takenAt: 1, context: { pageType: 'other', recordName: 'qa.user@acme.com' }, fields: [{ label: 'Username', value: 'qa.user@acme.com', required: true }, { label: 'Password', value: '<MASKED>' }], buttons: ['Log In to Sandbox'], links: [] };
+  const s = { ...settingsFor('playwright', 'TypeScript') };
+  s.masking = { ...s.masking, detectors: [] }; // the e-mail detector must not be what hides the username
+  const base = recording();
+  const metadata = [{ object: { name: 'Opportunity', label: 'Opportunity' }, fields: [{ name: 'Name', label: 'Name', type: 'string' }] }];
+  for (const snapshots of [[loginSnap, ...(base.snapshots || [])], [...(base.snapshots || []), loginSnap]]) {
+    const rec = { ...base, snapshots };
+    const run = { ...results(), recordingId: rec.id };
+    const sent = {
+      generate: buildGenerationRequest(s, rec),
+      automate: buildAutomationRequest(s, rec, run, ['TC-001']),
+      review: buildReviewRequest(s, run, rec, 'openai/gpt-oss-20b', metadata),
+      data: buildDataSetupRequest(s, rec, run, metadata),
+      bug: buildBugRequest(s, rec, { from: 1, to: rec.events.length, description: 'It failed.' }),
+    };
+    for (const [k, r] of Object.entries(sent)) assert.doesNotMatch(`${r.system}\n${r.user}`, /qa\.user@acme\.com|Log In to Sandbox|\bUsername\b/, k);
+  }
 });
 
 test('AUTO-05 the prompt never carries login steps and states the login strategy per framework', () => {

@@ -242,7 +242,7 @@ cases generated so far. **Preview what will be sent** shows each request exactly
   step editor, grid edits (row key such as a product code, row label, column, old and new value), date picks,
   hover, double-click and drag targets, CPQ step names and screens, and for uploads the file names and sizes (never
   file contents). Steps you marked "Ignore for generation" are not sent.
-- **Page snapshots (the 3 most recent pages):** field labels, API names, required and read-only flags and current
+- **Page snapshots (the 3 most recent pages, never a login page):** field labels, API names, required and read-only flags and current
   values, up to 60 button names and up to 40 link texts with their paths. When a Quote Line Editor or Revenue Cloud
   line editor was recorded: its column names and, for up to 50 lines, the product code and name, quantity and the
   visible price columns.
@@ -265,7 +265,8 @@ cases generated so far. **Preview what will be sent** shows each request exactly
 - **The selected test cases** as they are stored (already masked), the Salesforce context, the recorded steps with a
   locator for each step, your assert-mode checks and the automatic observations, and the field list of the latest
   page snapshot. **Recorded login steps are removed**, as for Generate (pages that match the login patterns in the
-  Salesforce selector config): the username you typed on a login page is not sent.
+  Salesforce selector config), and so are page snapshots of those pages: the username you typed on a login page is
+  not sent.
 - **Your reference script**, if you saved one for that framework and language.
 - **Page objects and data-driven** (when chosen): the page class names and step numbers, and which case IDs share the
   same steps, both computed by Tracewright. If a data-driven answer fails the checks, a second request without the

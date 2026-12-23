@@ -50,18 +50,45 @@ export function isLoginEvent(event, loginCfg) {
   return !!t && (ids.has(t.id) || ids.has(t.name));
 }
 
+const pageOf = (url) => { try { const u = new URL(url); return u.origin + u.pathname; } catch { return ''; } };
+
+/** AUTO-05 The pages where login steps were recorded (a My Domain root before sign-in). */
+function loginPagesOf(events, loginCfg) {
+  return new Set(events.filter((e) => e.type !== 'navigate' && isLoginEvent(e, loginCfg)).map((e) => pageOf(e.url)).filter(Boolean));
+}
+
+/**
+ * Owner decision 159 / decision 17 / AUTO-05 The recording without the page snapshots of login pages, for every request
+ * to a model: such a snapshot can hold the username. A login page is a login URL, a page with recorded login steps, or a
+ * login form path whose snapshot has a masked field (a form nobody used while recording). The stored recording is not
+ * changed; without such a snapshot it is returned as it is.
+ */
+export function withoutLoginSnapshots(recording, loginCfg) {
+  const snaps = (recording && recording.snapshots) || [];
+  if (!snaps.length || !loginCfg) return recording;
+  const pages = loginPagesOf(recording.events || [], loginCfg);
+  const forms = regexList(loginCfg.formPaths);
+  const isLogin = (s) => {
+    if (isLoginEvent({ url: s.url }, loginCfg) || pages.has(pageOf(s.url))) return true;
+    let path = '';
+    try { path = new URL(s.url).pathname; } catch { return false; }
+    return forms.some((re) => re.test(path)) && (s.fields || []).some((f) => f.value === masking.MASKED);
+  };
+  const kept = snaps.filter((s) => !isLogin(s));
+  return kept.length === snaps.length ? recording : { ...recording, snapshots: kept };
+}
+
 /**
  * AUTO-05 Split recorded events into the ones to automate and the login steps the login strategy replaces.
  * Values typed during login (a username) are returned so the code checks can flag them if they leak into code.
  */
 export function splitLoginSteps(events, loginCfg) {
-  const page = (url) => { try { const u = new URL(url); return u.origin + u.pathname; } catch { return ''; } };
   const all = events || [];
-  // A navigation to a page where login steps happened (a My Domain root before sign-in) is part of the login.
-  const loginPages = new Set(all.filter((e) => e.type !== 'navigate' && isLoginEvent(e, loginCfg)).map((e) => page(e.url)).filter(Boolean));
+  // A navigation to a page where login steps happened is part of the login.
+  const loginPages = loginPagesOf(all, loginCfg);
   const kept = [];
   const removed = [];
-  for (const e of all) (isLoginEvent(e, loginCfg) || (e.type === 'navigate' && loginPages.has(page(e.url))) ? removed : kept).push(e);
+  for (const e of all) (isLoginEvent(e, loginCfg) || (e.type === 'navigate' && loginPages.has(pageOf(e.url))) ? removed : kept).push(e);
   const typed = removed
     .filter((e) => (e.type === 'change' || e.type === 'select') && !e.masked && e.value && String(e.value).length >= 3)
     .map((e) => String(e.value));

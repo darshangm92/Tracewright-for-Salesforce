@@ -5,7 +5,7 @@ import { withoutFakePaths } from '../shared/fake-path.js';
 import { recordIdEvidence } from '../shared/record-ids.js';
 import { recordRefs, sendableText } from '../shared/record-refs.js';
 import { formatMetadataBlock, observedFields } from '../shared/metadata.js';
-import { splitLoginSteps } from '../shared/automation.js';
+import { splitLoginSteps, withoutLoginSnapshots } from '../shared/automation.js';
 import { effectiveSfConfig } from '../shared/settings.js';
 import { formatSteps } from './prompts/testcases.js';
 import { buildDataSetupPrompt } from './prompts/datasetup.js';
@@ -31,11 +31,12 @@ export function isCpq(recording, context) {
  * `execution` says whether the output may be executed through Tracewright (never on Production or an unclassified
  * org).
  * @param {any} settings
- * @param {any} recording
+ * @param {any} stored the recording
  * @param {any} results current results (cases are stored masked with results.maskMap), or null
  * @param {any[]} metadataEntries imported metadata for the recording's org host
  */
-export function buildDataSetupRequest(settings, recording, results, metadataEntries) {
+export function buildDataSetupRequest(settings, stored, results, metadataEntries) {
+  const recording = withoutLoginSnapshots(stored, effectiveSfConfig(settings).login); // decision 159
   if (!recording || !recording.events || !recording.events.length) throw new Error('Record a flow first, or open one from the library.');
   const entries = metadataEntries || [];
   if (!entries.length) throw new Error('Import field metadata for the objects to create on the Context tab first ("sf sobject describe"). Field API names come only from imported metadata.');

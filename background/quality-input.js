@@ -4,7 +4,7 @@ import { REVIEW_TOKENS_BASE, REVIEW_TOKENS_PER_CASE, CHANGE_NOTE_MAX } from '../
 import { masking } from '../shared/dual.js';
 import { withoutFakePaths } from '../shared/fake-path.js';
 import { effectiveSfConfig } from '../shared/settings.js';
-import { splitLoginSteps } from '../shared/automation.js';
+import { splitLoginSteps, withoutLoginSnapshots } from '../shared/automation.js';
 import { recordIdEvidence } from '../shared/record-ids.js';
 import { recordRefs, sendableText } from '../shared/record-refs.js';
 import { isRequired } from '../shared/metadata.js';
@@ -55,7 +55,7 @@ export function requiredFieldLabels(recording, metadata) {
  * @param {any[]} [metadata]
  */
 export function buildReviewRequest(settings, results, recording, model, metadata) {
-  const rec = sameRecording(results, recording);
+  const rec = withoutLoginSnapshots(sameRecording(results, recording), effectiveSfConfig(settings).login); // decision 159
   const events = rec ? splitLoginSteps(rec.events || [], effectiveSfConfig(settings).login).kept : [];
   const snaps = (rec && rec.snapshots) || [];
   const snap = snaps[snaps.length - 1];
