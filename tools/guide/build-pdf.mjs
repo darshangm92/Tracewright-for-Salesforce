@@ -1,4 +1,4 @@
-// Builds Tracewright-AI-Guide.pdf (project root, next to README.md) from docs/guide/index.html with Playwright's Chromium (dev dependency only).
+// Builds Tracewright-for-Salesforce-Guide.pdf (project root, next to README.md) from docs/guide/index.html with Playwright's Chromium (dev dependency only).
 // Run: npm run guide:pdf. Retake the screenshots first with npm run guide:shots when the panel changes.
 // With PREVIEW_DIR=<folder>, also saves one PNG per page there for checking the layout.
 import path from 'node:path';
@@ -8,7 +8,7 @@ import { chromium } from '@playwright/test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = path.join(root, 'docs', 'guide', 'index.html');
-const out = path.join(root, 'Tracewright-AI-Guide.pdf');
+const out = path.join(root, 'Tracewright-for-Salesforce-Guide.pdf');
 
 const browser = await chromium.launch();
 try {

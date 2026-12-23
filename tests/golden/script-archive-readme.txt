@@ -1,4 +1,4 @@
-Tracewright AI: Playwright TypeScript scripts
+Tracewright for Salesforce: Playwright TypeScript scripts
 
 Cases: TC-001, TC-002, TC-003
 Model: openai/gpt-oss-120b

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Tracewright AI",
+  "name": "Tracewright for Salesforce",
   "short_name": "Tracewright",
   "version": "0.1.0",
   "description": "Record Salesforce user journeys and generate manual test cases with Groq, Claude, OpenAI, Gemini, OpenRouter or a local model.",
@@ -12,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Open Tracewright AI",
+    "default_title": "Open Tracewright for Salesforce",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

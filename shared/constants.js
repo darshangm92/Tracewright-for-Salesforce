@@ -1,6 +1,6 @@
 // Product-wide constants. APP_NAME lives only here (spec: "Keep it in one place").
 
-export const APP_NAME = 'Tracewright AI';
+export const APP_NAME = 'Tracewright for Salesforce';
 export const APP_SLUG = 'tracewright';
 
 export const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';

@@ -1,4 +1,4 @@
-# Tracewright AI
+# Tracewright for Salesforce
 
 A Chrome extension that records a Salesforce user journey (Lightning, Sales Cloud, Service Cloud, CPQ, Revenue Cloud)
 and uses a model of your choice (Groq, Anthropic Claude, OpenAI, Google Gemini, OpenRouter, or a local Ollama model)
@@ -9,7 +9,7 @@ not available yet. The Anthropic, Google Gemini and OpenRouter connections are t
 OpenAI, requests were also checked live from the evaluation tool, not from the side panel.
 [docs/sandbox-validation.md](docs/sandbox-validation.md) section L is the check against the real services.
 
-**User guide:** [Tracewright-AI-Guide.pdf](Tracewright-AI-Guide.pdf) walks through every screen with a worked
+**User guide:** [Tracewright-for-Salesforce-Guide.pdf](Tracewright-for-Salesforce-Guide.pdf) walks through every screen with a worked
 example (its source is [docs/guide/](docs/guide/)).
 
 <table>
@@ -25,7 +25,7 @@ example model server; `npm run guide:shots` retakes them.
 
 ## Install
 
-Tracewright AI is installed with "Load unpacked". It is not on the Chrome Web Store.
+Tracewright for Salesforce is installed with "Load unpacked". It is not on the Chrome Web Store.
 
 1. Use Chrome 116 or later.
 2. Open `chrome://extensions` and turn on **Developer mode**.
@@ -451,7 +451,7 @@ Node 20 or later is used only for tooling and tests. The extension has no runtim
 | `npm run eval:live:traced -- <same options>` | A live run that also records the latency and token counts of every request, never the key, prompts or answers |
 | `npm run eval:providers -- --run "A=a.json" --run "B=b.json"` | One scorecard over results of different providers; no provider call |
 | `npm run guide:shots` | Retakes the user guide screenshots in `docs/guide/img/` (example journey on the fixture pages, with an example model server) |
-| `npm run guide:pdf` | Rebuilds `Tracewright-AI-Guide.pdf` from `docs/guide/index.html` |
+| `npm run guide:pdf` | Rebuilds `Tracewright-for-Salesforce-Guide.pdf` from `docs/guide/index.html` |
 
 E2E tests use Playwright's bundled Chromium, because branded Chrome no longer loads unpacked extensions from the
 command line. Set `HEADED=1` to watch them.

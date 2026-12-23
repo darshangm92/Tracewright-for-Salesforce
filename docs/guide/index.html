@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tracewright AI: User Guide</title>
+<title>Tracewright for Salesforce: User Guide</title>
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -13,11 +13,11 @@
   <div class="head">
     <img class="logo" src="../../icons/icon128.png" alt="">
     <div>
-      <h1>Tracewright <span>AI</span></h1>
+      <h1>Tracewright <span>for Salesforce</span></h1>
       <div class="sub">User guide: features, screens and where the code lives</div>
     </div>
   </div>
-  <p class="intro">Tracewright AI is a Chrome side-panel extension that records a Salesforce user journey (Lightning, Sales
+  <p class="intro">Tracewright for Salesforce is a Chrome side-panel extension that records a Salesforce user journey (Lightning, Sales
     Cloud, Service Cloud, CPQ, Revenue Cloud) and turns it into manual test cases, Playwright or Selenium scripts, bug
     reports and test data plans. It is built for testers, SDETs and QA leads. You bring your own API key; Groq's free
     tier is enough to start, and a local Ollama model works with no key at all.</p>
@@ -73,7 +73,7 @@
     <tr><td>4</td><td>The model is called with your key, in batches, checked against the budget; the answer streams in.</td><td><code>background/model-call.js</code>, <code>background/llm/</code></td></tr>
     <tr><td>5</td><td>The JSON is repaired if needed, each case is validated, and the run is saved to history and shown on Results.</td><td><code>background/parse-suite.js</code>, <code>sidepanel/tabs/results.js</code></td></tr>
   </table>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>2</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>2</span></div>
 </section>
 
 <!-- ============================================================ 2 install -->
@@ -87,13 +87,13 @@
     <div>
       <h3 style="margin-top:0">Get the code</h3>
       <ol class="steps">
-        <li>Download the Tracewright AI project as a ZIP from its GitHub page (<strong>Code › Download ZIP</strong>) and unzip it somewhere you will keep it, or clone it with <code>git clone</code>.</li>
+        <li>Download the Tracewright for Salesforce project as a ZIP from its GitHub page (<strong>Code › Download ZIP</strong>) and unzip it somewhere you will keep it, or clone it with <code>git clone</code>.</li>
       </ol>
       <h3>Load it in Chrome (116 or newer)</h3>
       <ol class="steps" style="counter-reset: s 1">
         <li>Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
         <li>Click <strong>Load unpacked</strong> and select the folder that contains <code>manifest.json</code>. No build step is needed.</li>
-        <li>Click the puzzle-piece icon and <strong>pin</strong> Tracewright AI. Click its icon to open the side panel.</li>
+        <li>Click the puzzle-piece icon and <strong>pin</strong> Tracewright for Salesforce. Click its icon to open the side panel.</li>
       </ol>
       <h3>Add a model</h3>
       <ol class="steps" style="counter-reset: s 4">
@@ -109,11 +109,11 @@
       <div class="note">Microsoft Edge, Brave and other Chromium browsers work the same way: use <code>edge://extensions</code> or <code>brave://extensions</code>.</div>
       <h3>Updating</h3>
       <p>Replace the folder with the new version (or run <code>git pull</code>), then click the reload icon on the
-        Tracewright AI card in <code>chrome://extensions</code> and reopen the panel. Your keys, settings, recordings and
+        Tracewright for Salesforce card in <code>chrome://extensions</code> and reopen the panel. Your keys, settings, recordings and
         run history are kept.</p>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>3</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>3</span></div>
 </section>
 
 <!-- ============================================================ 3 record -->
@@ -152,7 +152,7 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>4</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>4</span></div>
 </section>
 
 <!-- ============================================================ 4 checks and steps -->
@@ -206,7 +206,7 @@
 
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>5</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>5</span></div>
 </section>
 
 <!-- ============================================================ 5 context -->
@@ -239,7 +239,7 @@
       <figure><div class="shot crop" style="height:112mm"><img src="img/context-story.png" alt=""></div><figcaption>Story, criteria and running user</figcaption></figure>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>6</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>6</span></div>
 </section>
 
 <!-- ============================================================ 6 generate -->
@@ -280,7 +280,7 @@
       </div></div>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>7</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>7</span></div>
 </section>
 
 <!-- ============================================================ 7 results -->
@@ -319,7 +319,7 @@
 
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>8</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>8</span></div>
 </section>
 
 <!-- ============================================================ 8 review, export -->
@@ -364,7 +364,7 @@
       </div></div>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>9</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>9</span></div>
 </section>
 
 <!-- ============================================================ 9 automation -->
@@ -400,7 +400,7 @@
       </div></div>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>10</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>10</span></div>
 </section>
 
 <!-- ============================================================ 10 after generating -->
@@ -418,7 +418,7 @@
     <tr><td><strong>Grounding</strong>: "3 of 4 locators from the recording"</td><td>L4 is not in the recording: the model made it up. Green means that every listed locator was recorded.</td><td><strong>Verify only these on the page</strong>, then <strong>Fix with AI</strong> (next page).</td></tr>
     <tr><td><strong>Validation status</strong></td><td>Six separate checks, each accepted, recovered, unverified or blocked. Tracewright compiles and runs nothing, so it never calls a script ready to run. "Some lines need correction" points to the code checks.</td><td>Correct what is <strong>blocked</strong> first, for example the ID of a record created while recording, then the code checks. Then compile and run the scripts in your own project.</td></tr>
   </table>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>11</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>11</span></div>
 </section>
 
 <!-- ============================================================ 11 verify -->
@@ -457,7 +457,7 @@
 
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>12</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>12</span></div>
 </section>
 
 <!-- ============================================================ 12 tools -->
@@ -510,7 +510,7 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>13</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>13</span></div>
 </section>
 
 <!-- ============================================================ 13 library, settings -->
@@ -551,7 +551,7 @@
       </ol>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>14</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>14</span></div>
 </section>
 
 <!-- ============================================================ 14 privacy, models -->
@@ -609,7 +609,7 @@
       <p class="small" style="margin-top:2mm">Providers other than Groq have no starting prices: their cost shows as unknown until you add a price row.</p>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>15</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>15</span></div>
 </section>
 
 <!-- ============================================================ 15 troubleshooting -->
@@ -650,7 +650,7 @@
         <code>npm run guide:shots</code> to retake them and <code>npm run guide:pdf</code> to rebuild this PDF.</p>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>16</span></div>
+  <div class="footer"><span>Tracewright for Salesforce · User Guide</span><span>16</span></div>
 </section>
 
 </body>

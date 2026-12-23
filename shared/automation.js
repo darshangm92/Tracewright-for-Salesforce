@@ -639,7 +639,7 @@ export function scriptArchive(run, files, opts = {}) {
   const copies = files.filter((f) => f.recovery && f.recovery.text != null).map((f) => ({ path: `recovered/${entries[files.indexOf(f)].path}.txt`, data: f.recovery.text }));
   const readmeName = taken.has('readme.txt') ? 'TRACEWRIGHT-README.txt' : 'README.txt';
   const original = opts.valueMode === 'original' && run.maskMap && run.maskMap.length;
-  const out = [`Tracewright AI: ${run.frameworkLabel || run.framework} ${run.language} scripts`, ''];
+  const out = [`Tracewright for Salesforce: ${run.frameworkLabel || run.framework} ${run.language} scripts`, ''];
   if (run.caseIds && run.caseIds.length) out.push(`Cases: ${run.caseIds.join(', ')}`);
   if (run.model) out.push(`Model: ${run.model}`);
   out.push(original
