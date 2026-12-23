@@ -257,6 +257,11 @@ the name of the model that wrote it) to the judge model with the same request as
 
 **Masking before anything leaves the browser:**
 
+TraceWright provides best-effort sensitive-data masking. Masking does not guarantee complete removal of confidential
+information. For sensitive environments, enable 'Mask all typed values', disable screenshots and review recordings,
+assertions, exports and AI request previews before sharing or generating content. Previously entered values displayed
+in read-only fields or closed grid cells may remain visible. Use non-confidential test data wherever possible.
+
 - Password fields, and fields whose name, id, label or Salesforce field API name matches the sensitive pattern (default
   `pass|secret|token|otp|cvv|card|ssn|iban|account.?number`), are recorded as `<MASKED>`. Their real values never
   leave the page.
