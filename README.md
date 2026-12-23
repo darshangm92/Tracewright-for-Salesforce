@@ -181,6 +181,10 @@ Salesforce hosts and local test pages work by default. To record a non-Salesforc
   that wording has not yet been checked on a real org. A record saved on the object's New page is recognized from the
   page addresses alone. When a created record is not recognized, its ID is sent like any other record ID, and a script
   that hardcodes it is not blocked.
+- **The newest line of the automation prompt** (generated scripts read environment variables without extra packages)
+  was checked live on one OpenAI model, not on the default Groq model.
+- **The latest recorder, Highlight and masking fixes** were tested on the built-in test pages and in automated browser
+  tests, not checked by hand on a real Salesforce org.
 
 ## Data sent to model providers
 
