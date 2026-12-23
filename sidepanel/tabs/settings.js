@@ -71,10 +71,10 @@ function renderHelp() {
 }
 
 export function update(changed) {
-  // SEC-01 the key section depends on the key state and "Remember key" (passphrase and unlock fields).
+  // SEC-01 the key section depends on the key state (saved, encrypted, locked).
   if ((changed.has('keyStatus') || changed.has('settings')) && keyViewSig() !== lastKeyView) renderKey();
   // Decision 65.1 rule 6: the development override changes whether Chrome will ask; only that sentence is redrawn.
-  else if (changed.has('settings') && els.keyAccess) describeAccess(currentKeyProvider(), els.keyAccess);
+  else if (changed.has('settings') && els.keyAccess) { showRemember(); describeAccess(currentKeyProvider(), els.keyAccess); }
   if (changed.has('modelCache') || changed.has('localModelCache') || changed.has('providerModelCache') || changed.has('keyStatus')) { renderModels(); renderAdvanced(); }
   if (changed.has('localModelCache')) renderLocal();
   if (changed.has('usage')) renderUsage();
@@ -100,11 +100,18 @@ function statusOf(p) {
 }
 
 /**
- * What the key form shows. Not the dev settings: re-rendering the form would erase a key being typed (the access
- * sentence follows them on its own, see update()).
+ * What the key form shows. Not the dev settings and not "Remember key": re-rendering the form would erase a key or
+ * passphrase being typed (decision 158); both are followed on their own, see update().
  */
 function keyViewSig() {
-  return JSON.stringify([state.keyStatus, state.settings.rememberKey, currentKeyProvider()]);
+  return JSON.stringify([state.keyStatus, currentKeyProvider()]);
+}
+
+/** SEC-01 / decision 158 "Remember key" in place: its checkbox and the passphrase field, which keeps its text while hidden. */
+function showRemember() {
+  const on = !!state.settings.rememberKey;
+  els.remember.checked = on;
+  if (els.newPass) els.newPass.hidden = !on;
 }
 
 function renderKey() {
@@ -120,8 +127,10 @@ function renderKey() {
   els.keyStatus = h('p', { class: 'hint', role: 'status' });
   els.keyMsg = h('div', { 'aria-live': 'polite' });
   const remember = checkbox('Remember key on this computer', state.settings.rememberKey, (v) => saveSettings({ rememberKey: v }));
-  // SEC-01 optional passphrase for a remembered key (plan assumption 6).
+  els.remember = remember.querySelector('input');
+  // SEC-01 optional passphrase for a remembered key (plan assumption 6); used only while "Remember key" is on.
   const newPass = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false' });
+  els.newPass = k.encrypted ? null : field('Passphrase (optional)', newPass, 'Encrypts the remembered key (AES-GCM). You unlock it once per browser session. A forgotten passphrase cannot be recovered; you would enter the key again.');
   const pick = (v) => {
     keyProvider = v;
     keyMsg = null;
@@ -177,7 +186,7 @@ function renderKey() {
     h('div', { class: 'row' }, show),
     remember,
     h('p', { class: 'hint', text: 'Off: the key is kept only until the browser closes.' }),
-    state.settings.rememberKey && !k.encrypted ? field('Passphrase (optional)', newPass, 'Encrypts the remembered key (AES-GCM). You unlock it once per browser session. A forgotten passphrase cannot be recovered; you would enter the key again.') : null,
+    els.newPass,
     h('div', { class: 'row', style: 'margin-top:6px' },
       h('button', { type: 'button', class: 'btn btn-primary', text: 'Save key', on: { click: save } }),
       h('button', { type: 'button', class: 'btn', text: 'Test key', id: 'key-test', on: { click: test } }),
@@ -185,6 +194,7 @@ function renderKey() {
     encryptionSection(provider),
     els.keyStatus,
     els.keyMsg);
+  showRemember();
   renderKeyStatus();
   if (keyMsg) setMsg(keyMsg[0], keyMsg[1]);
 }

@@ -419,3 +419,58 @@ test('SEC-01 SEC-05 the Groq key stays in trusted storage and content scripts ca
   for (const r of [result.test, result.save, result.clear]) expect(r).toEqual({ ok: false, error: 'Not allowed.' });
   expect((await sw.evaluate(async () => (await chrome.storage.session.get('groqKey')).groqKey))).toBe('gsk_session_only_key_0002');
 });
+
+test('SEC-01 decision 158 changing "Remember key" keeps a key and a passphrase being typed, in the field only', async ({ context, sw, extensionId, consoleErrors }) => {
+  const { tabId } = await openFixture(context, sw, '/lightning/o/Opportunity/new');
+  const panel = await openPanel(context, extensionId, tabId, consoleErrors);
+  const logged = [];
+  panel.on('console', (m) => logged.push(m.text()));
+  await sw.evaluate(() => { globalThis.__seen = []; chrome.runtime.onMessage.addListener((m) => { globalThis.__seen.push(JSON.stringify(m)); }); });
+  await panel.getByRole('tab', { name: 'Settings' }).click();
+  const section = panel.locator('#api-keys');
+  const key = section.getByLabel('API key', { exact: true });
+  const pass = section.getByLabel('Passphrase (optional)');
+  const remember = section.getByLabel('Remember key on this computer');
+  await key.fill('gsk_typed_not_saved_0003');
+  await pass.fill('typed-passphrase-0003');
+
+  // Off: the passphrase field goes away (the sign that the form followed the setting); the typed key stays.
+  await remember.uncheck();
+  await waitForStorage(sw, 'settings', (s) => s && s.rememberKey === false);
+  await expect(pass).toBeHidden();
+  await expect(key).toHaveValue('gsk_typed_not_saved_0003');
+  // On again: the passphrase field is back with its text.
+  await remember.check();
+  await waitForStorage(sw, 'settings', (s) => s && s.rememberKey === true);
+  await expect(pass).toBeVisible();
+  await expect(pass).toHaveValue('typed-passphrase-0003');
+  await expect(key).toHaveValue('gsk_typed_not_saved_0003');
+
+  // Before Save key the typed text is in no storage area, message or log.
+  const kept = await sw.evaluate(async () => JSON.stringify([await chrome.storage.local.get(null), await chrome.storage.session.get(null), globalThis.__seen]));
+  for (const text of [kept, logged.join('\n')]) expect(text).not.toMatch(/typed_not_saved|typed-passphrase/);
+
+  // Another provider clears both, and coming back does not bring them back.
+  await section.getByLabel('Provider').selectOption('anthropic');
+  await expect(key).toHaveValue('');
+  await expect(pass).toHaveValue('');
+  await section.getByLabel('Provider').selectOption('groq');
+  await expect(key).toHaveValue('');
+  await expect(pass).toHaveValue('');
+
+  // A passphrase typed before "Remember key" was turned off is not used, and a saved key clears the fields.
+  await key.fill('gsk_session_only_key_0004');
+  await pass.fill('typed-passphrase-0004');
+  await remember.uncheck();
+  await expect(pass).toBeHidden();
+  await section.getByRole('button', { name: 'Save key' }).click();
+  await expect(section.getByText('A key is saved (until the browser closes).')).toBeVisible();
+  await expect(key).toHaveValue('');
+  const saved = await sw.evaluate(async () => ({ local: JSON.stringify(await chrome.storage.local.get(null)), session: await chrome.storage.session.get(null) }));
+  expect(saved.session.groqKey).toBe('gsk_session_only_key_0004');
+  expect(saved.local + JSON.stringify(saved.session)).not.toContain('typed-passphrase-0004');
+  await remember.check();
+  await expect(pass).toBeVisible();
+  await expect(pass).toHaveValue('');
+  expect(consoleErrors).toEqual([]);
+});
