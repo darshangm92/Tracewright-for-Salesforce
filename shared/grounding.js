@@ -184,10 +184,11 @@ export function groundingEvidence(input) {
   const perStep = steps.map((e) => stepParts(e, input.framework, input.language));
   const fields = ((input.snapshot && input.snapshot.fields) || []).filter((f) => f && (f.label || f.apiName));
   const sel = promptSelectors(input.sfConfig, input.promptText);
-  const urls = new Set();
-  for (const e of steps) for (const u of [e.url, e.fromUrl, e.frame && e.frame.url]) if (u) urls.add(String(u));
+  // Decision 157: only a recorded step makes an origin known; the prompt text also holds the test cases a model wrote.
+  const stepUrls = new Set(steps.flatMap((e) => [e.url, e.fromUrl, e.frame && e.frame.url]).filter(Boolean).map(String));
+  const urls = new Set(stepUrls);
   for (const m of String(input.promptText || '').matchAll(/https?:\/\/[^\s'"`<>)\]]+/g)) urls.add(m[0].replace(/[.,;:]+$/, ''));
-  return { steps, perStep, fields, selectors: sel, urls, routes: urlRoutes(urls, input.sfConfig), maskMap: input.maskMap || [], framework: input.framework, language: input.language };
+  return { steps, perStep, fields, selectors: sel, urls, stepUrls, routes: urlRoutes(urls, input.sfConfig), maskMap: input.maskMap || [], framework: input.framework, language: input.language };
 }
 
 // ------------------------------------------------------------------ locators
@@ -493,7 +494,7 @@ function recordedPaths(urls) {
   return out;
 }
 
-/** GRD-02 / decision 148 The scheme and host (with port) of every recorded URL. */
+/** GRD-02 / decisions 148 and 157 The scheme and host (with port) of every URL of a recorded step. */
 function recordedOrigins(urls) {
   const out = new Set();
   for (const u of urls) {
@@ -527,7 +528,7 @@ export function groundUrls(files, ev) {
   const out = [];
   const seen = new Set();
   const paths = recordedPaths(ev.urls);
-  const origins = recordedOrigins(ev.urls);
+  const origins = recordedOrigins(ev.stepUrls);
   const urlKnown = (u) => {
     const v = unmask(u, ev.maskMap);
     if (ev.urls.has(v) || ev.urls.has(v.replace(/\/$/, '')) || ev.urls.has(`${v}/`) || originOnly(v, origins)) return true;

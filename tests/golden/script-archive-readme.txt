@@ -31,7 +31,7 @@ Locators in the page classes are marked NOT YET CONFIRMED. Add a dated CONFIRMED
 Not covered (generate the remaining cases in Tracewright)
 - TC-003
 
-Code checks: fix these lines before running the script
+Code checks: the scripts were generated, but correct these lines before you run them
 - opportunity.spec.ts line 2: fixed sleep
 
 Gaps (each is also a TODO comment in the code)

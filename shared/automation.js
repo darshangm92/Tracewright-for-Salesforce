@@ -75,7 +75,7 @@ export const CODE_CHECKS = [
   {
     id: 'first',
     re: /\.(?:first|last)\b(?!\s*=)|\.(?:First|Last)(?:Async)?\b|\.[nN]th\s*\(/,
-    text: 'takes the first, last or n-th match. Decision 7: filter on visibility and scope to a container instead.',
+    text: 'takes the first, last or n-th match, so the script can act on the wrong element without failing. Remove the .first(), .last() or .nth() part. If more than one element then matches, scope the locator to its dialog, card or row; if the others are hidden, add a visibility filter.',
   },
   {
     id: 'sleep',
@@ -106,11 +106,21 @@ export const CODE_CHECKS = [
 
 const ID_IN_CODE = /#([A-Za-z_][\w-]*)|\[id\s*=\s*\\?["']([^"'\\]+)|@id\s*=\s*\\?["']([^"'\\]+)|By\.(?:id|Id)\s*\(\s*["']([^"']+)|By\.ID\s*,\s*["']([^"']+)/g;
 
+/** Decision 157 The heading of the code check findings, in the panel and in the zip's README.txt. */
+export const CODE_CHECK_TITLE = 'Code checks: the scripts were generated, but correct these lines before you run them';
+const ISSUE_CODE_MAX = 200;
+
+/** Decision 157 The code check findings as text: file, line, what to change and the code. */
+export function codeIssueLines(run) {
+  return ((run && run.issues) || []).map((i) => `${i.file} line ${i.line}: ${i.text}${i.code ? ` Code: ${i.code}` : ''}`);
+}
+
 /**
- * Owner decision 13 / AUTO-06 / AUTO-05 Check generated code. Returns one issue per offending line.
+ * Owner decision 13 / AUTO-06 / AUTO-05 Check generated code. Returns one issue per offending line, with the code
+ * (decision 157) unless the line holds a login value or a session URL.
  * @param {{name:string, content:string}[]} files
  * @param {{unstablePatterns?:string[], loginValues?:string[]}} opts
- * @returns {{file:string, line:number, check:string, text:string}[]}
+ * @returns {{file:string, line:number, check:string, text:string, code?:string}[]}
  */
 export function codeIssues(files, opts = {}) {
   const unstable = regexList(opts.unstablePatterns);
@@ -120,6 +130,7 @@ export function codeIssues(files, opts = {}) {
     String(f.content || '').split('\n').forEach((line, i) => {
       const code = line.replace(/^\s*(?:\/\/|#(?![\w-])|\*|\/\*).*$/, ''); // whole-line comments are not code
       if (!code.trim()) return;
+      const before = issues.length;
       for (const c of CODE_CHECKS) {
         if (c.re.test(code)) issues.push({ file: f.name, line: i + 1, check: c.id, text: c.text });
       }
@@ -132,6 +143,10 @@ export function codeIssues(files, opts = {}) {
       for (const v of secrets) {
         if (code.includes(v)) issues.push({ file: f.name, line: i + 1, check: 'credential', text: 'contains a value typed on the login page. AUTO-05: credentials come from environment variables only.' });
       }
+      const found = issues.slice(before);
+      if (found.some((x) => x.check === 'credential' || x.check === 'session')) return;
+      const shown = code.trim();
+      for (const x of found) x.code = shown.length > ISSUE_CODE_MAX ? `${shown.slice(0, ISSUE_CODE_MAX - 1)}…` : shown;
     });
   }
   return issues;
@@ -609,7 +624,7 @@ export function scriptArchive(run, files, opts = {}) {
     : `${e.path} (${e.role})`)));
   if (run.structure === 'pom') out.push('Locators in the page classes are marked NOT YET CONFIRMED. Add a dated CONFIRMED note after running each one on your org.', '');
   section('Not covered (generate the remaining cases in Tracewright)', run.missingCases);
-  section('Code checks: fix these lines before running the script', (run.issues || []).map((i) => `${i.file} line ${i.line}: ${i.text}`));
+  section(CODE_CHECK_TITLE, codeIssueLines(run));
   section('Files escaped twice: blocked', recoveryLines(run.files));
   section('Recovered copies (text files, syntax not checked; the original files are unchanged)', copies.map((c) => c.path));
   section('Scripts that depend on a rejected locator (check the locators in the code first)', rejectedLocatorLines(run.files));

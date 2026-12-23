@@ -4,7 +4,7 @@
 // locator verifier with Fix with AI (owner decision 33), GEN-11 budget check (decision 34). Phase 6 zip export of every
 // file of a run (decision 48).
 import { FRAMEWORKS, REFERENCE_MAX, REFERENCE_FILE_TYPES, AUTOMATION_WARN_CASES, LANGUAGE_INFO } from '../../shared/constants.js';
-import { filesForMode, filesToMarkdown, scriptArchive, scriptZipName, rejectedLocatorLines } from '../../shared/automation.js';
+import { filesForMode, filesToMarkdown, scriptArchive, scriptZipName, rejectedLocatorLines, codeIssueLines, CODE_CHECK_TITLE } from '../../shared/automation.js';
 import { executionReadiness, readinessText } from '../../shared/execution-readiness.js';
 import { ENCODING_LABELS } from '../../shared/source-recovery.js';
 import { zipFiles } from '../../shared/zip.js';
@@ -306,7 +306,7 @@ function renderOutput() {
     run.missingCases && run.missingCases.length ? h('div', {},
       message('warning', `No script for ${run.missingCases.join(', ')}.${run.truncated ? ' The answer was cut off at the output limit.' : ''}`),
       h('button', { type: 'button', class: 'btn', disabled: jobRunning(), text: `Generate the remaining cases (${run.missingCases.length})`, on: { click: () => generate(run.missingCases, true) } })) : null,
-    run.issues && run.issues.length ? message('warning', 'Code checks: fix these lines before running the script', run.issues.map((i) => `${i.file} line ${i.line}: ${i.text}`)) : null,
+    run.issues && run.issues.length ? message('warning', CODE_CHECK_TITLE, codeIssueLines(run)) : null,
     groundingSection(run, mode),
     classSection(run),
     h('div', { class: 'row', style: 'margin:8px 0' },
