@@ -26,6 +26,38 @@ test('decision 97: the five create journeys of the benchmark, and the CPQ quote 
   });
 });
 
+test('decision 159: the success message stored before the navigation step does not hide that the record was created', () => {
+  const ids = (events) => { const e = recordIdEvidence(events, sfConfig); return [e.created.map((r) => r.id), e.existing.map((r) => r.id)]; };
+  const view = rec('Opportunity', ID);
+  const LIST = `${ORG}/lightning/o/Opportunity/list`;
+  const toast = (url, over) => ({ type: 'observe', kind: 'toast', variant: 'success', text: 'Opportunity "Acme" was created.', url, frame: { isTop: true }, ...over });
+  assert.deepEqual(ids([nav(NEW), click('Save', NEW), toast(view), nav(view, NEW)]), [[ID], []], 'message first');
+  assert.deepEqual(ids([nav(NEW), click('Save', NEW), nav(view, NEW), toast(view)]), [[ID], []], 'navigation first');
+  assert.deepEqual(ids([nav(NEW), click('Save', NEW), toast(view)]), [[ID], []], 'recording stopped before the navigation was stored');
+  // The same rules as for a navigation: opened by a link, from a list, another object, or no action on the New page.
+  assert.deepEqual(ids([nav(NEW), click('Old deal', NEW, { role: 'link', tag: 'a' }), toast(view), nav(view, NEW)]), [[], [ID]]);
+  assert.deepEqual(ids([nav(LIST), click('Open', LIST), toast(view), nav(view, LIST)]), [[], [ID]]);
+  assert.deepEqual(ids([nav(`${ORG}/lightning/o/Quote/new`), click('Save', `${ORG}/lightning/o/Quote/new`), toast(view), nav(view, `${ORG}/lightning/o/Quote/new`)]), [[], [ID]]);
+  assert.deepEqual(ids([nav(NEW), toast(view), nav(view, NEW)]), [[], [ID]]);
+  // A frame that shows another record is not a navigation of the page; neither is a tab that opened nothing.
+  assert.deepEqual(ids([nav(NEW), click('Save', NEW), toast(view, { frame: { isTop: false } })]), [[], [ID]]);
+  assert.deepEqual(ids([click('Save', view), toast(view)]), [[], [ID]]);
+  // Two tabs: the New page and the Save of the other tab do not count.
+  assert.deepEqual(ids([{ ...nav(NEW), tab: 0 }, { ...click('Save', NEW), tab: 0 }, { ...nav(LIST), tab: 1 }, { ...toast(view), tab: 1 }]), [[], [ID]]);
+});
+
+test('decision 159 decisions 97 and 100: with the message first, the ID is not sent and a script that holds it is blocked', () => {
+  const view = rec('Opportunity', ID);
+  const target = { role: 'button', tag: 'button', accessibleName: 'Save', candidates: [] };
+  const events = [nav(NEW), { ...click('Save', NEW), target }, { type: 'observe', kind: 'toast', variant: 'success', text: 'Opportunity "Acme" was created.', url: view }, nav(view, NEW)].map((e, i) => ({ id: `e${i}`, framePath: [], ...e }));
+  const recording = { id: 'r', org: { orgType: 'Sandbox' }, events, snapshots: [] };
+  const s = defaultSettings();
+  const req = buildAutomationRequest(s, recording, { recordingId: 'r', testCases: [{ id: 'TC-001', title: 'x', steps: [] }] }, ['TC-001']);
+  assert.ok(!req.user.includes(ID.slice(0, 15)));
+  assert.match(req.user, /<NEW_OPPORTUNITY_ID_1>/);
+  assert.deepEqual(req.recordIds.created.map((r) => r.id), [ID]);
+});
+
 test('decision 97: a record the recording only opened is a prerequisite', () => {
   const ids = (events) => { const e = recordIdEvidence(events, sfConfig); return [e.created.length, e.existing.length]; };
   // Opened by its URL, from a list, and edited: never created.

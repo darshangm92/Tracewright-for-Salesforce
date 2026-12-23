@@ -25,12 +25,21 @@ function idsInUrl(url, cfg) {
 const key15 = (id) => id.slice(0, 15);
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
 
-/** Was the record first seen at event `at` created by the steps before it? Returns how that is known, or ''. */
+/**
+ * Was the record first seen at event `at` created by the steps before it? Returns how that is known, or ''. Decision
+ * 159: page messages and tab changes reach the worker on two ways, so the success message can be stored before the
+ * navigation it belongs to. An event of the top page on another URL than the tab's last navigation is that navigation.
+ */
 function creationEvidence(events, at, object, cfg) {
   const e = events[at];
-  if (e.type !== 'navigate') return '';
   const mine = events.slice(0, at).filter((x) => (x.tab || 0) === (e.tab || 0));
-  const from = e.fromUrl || (mine.filter((x) => x.url && x.url !== e.url).pop() || {}).url || '';
+  let came = e.fromUrl;
+  if (e.type !== 'navigate') {
+    const last = mine.filter((x) => x.type === 'navigate').pop();
+    if (!last || !last.url || last.url === e.url || (e.frame && e.frame.isTop === false)) return '';
+    came = last.url;
+  }
+  const from = came || (mine.filter((x) => x.url && x.url !== e.url).pop() || {}).url || '';
   const action = mine.filter((x) => USER_ACTIONS.has(x.type)).pop();
   if (!action) return '';
   const toasts = (list) => list.filter((x) => x.type === 'observe' && x.kind === 'toast' && (!x.variant || x.variant === 'success'));
