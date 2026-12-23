@@ -49,12 +49,16 @@ const REVISION_1 = {
   'prompt-testcases.system.txt': '065f807f2fcc79cb58f09f2878634368cf2f3a6e8b02c34be8819696bb5d34a4',
 };
 
-test('decision 84: the system goldens differ from revision 1 by the approved script rules only', { skip: process.env.UPDATE_GOLDEN === '1' }, () => {
+// Owner decision 137 added one line to the automation prompt without a reference script; it is taken out before hashing.
+const LIBRARIES_137 = /^- Libraries \(owner decision 137\):.*\n/m;
+
+test('decision 84: the system goldens differ from revision 1 by the approved script rules and decision 137 only', { skip: process.env.UPDATE_GOLDEN === '1' }, () => {
   for (const [name, sha] of Object.entries(REVISION_1)) {
     const text = readFileSync(new URL(`./golden/${name}`, import.meta.url), 'utf8');
     const script = name.startsWith('prompt-automation');
     assert.equal(text.split(BLOCK).length, script ? 2 : 1, `${name}: the block is ${script ? 'there once' : 'absent'}`);
-    assert.equal(createHash('sha256').update(text.replace(BLOCK, '')).digest('hex'), sha, name);
+    assert.equal(text.split('\n').filter((l) => LIBRARIES_137.test(`${l}\n`)).length, script ? 1 : 0, `${name}: the decision 137 line is ${script ? 'there once' : 'absent'}`);
+    assert.equal(createHash('sha256').update(text.replace(BLOCK, '').replace(LIBRARIES_137, '')).digest('hex'), sha, name);
   }
 });
 

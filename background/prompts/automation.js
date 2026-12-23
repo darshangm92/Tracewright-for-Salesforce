@@ -27,6 +27,9 @@ export const DATA_IDIOMS = {
   },
 };
 
+/** AUTO-01, owner decision 137: how each language reads an environment variable without a package. */
+const ENV_CALL = { TypeScript: 'process.env', JavaScript: 'process.env', Python: 'os.environ', Java: 'System.getenv', 'C#': 'Environment.GetEnvironmentVariable' };
+
 /** AUTO-04 Where the data file goes and its format: CSV for JUnit's @CsvFileSource, JSON elsewhere. */
 export function dataFilePath(name, language) {
   return language === 'Java' ? `src/test/resources/data/${name}.csv` : `data/${name}.json`;
@@ -384,6 +387,7 @@ export function buildAutomationPrompt(input) {
     : [
       '# Conventions (AUTO-01, no reference script)',
       fw.conventions[language],
+      `- Libraries (owner decision 137): import only the ${language} standard library and the libraries of the setup above. Read environment variables with ${ENV_CALL[language]}; never load a .env file or add a package for one.`,
       'Set "followsReference" to false and "deviations" to [].',
     ];
 

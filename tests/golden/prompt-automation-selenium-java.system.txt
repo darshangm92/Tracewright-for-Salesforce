@@ -31,6 +31,7 @@ Write one automated test for each selected test case (TC-001), using the recorde
 
 # Conventions (AUTO-01, no reference script)
 Selenium 4 with JUnit 5: a ChromeDriver created in @BeforeEach (Selenium Manager finds the driver: no driver paths) and quit in @AfterEach; one WebDriverWait of 20 seconds used for every lookup; no implicit waits; JUnit Assertions; one @Test method per case with @DisplayName holding the case ID and title.
+- Libraries (owner decision 137): import only the Java standard library and the libraries of the setup above. Read environment variables with System.getenv; never load a .env file or add a package for one.
 Set "followsReference" to false and "deviations" to [].
 
 # Login (AUTO-05)

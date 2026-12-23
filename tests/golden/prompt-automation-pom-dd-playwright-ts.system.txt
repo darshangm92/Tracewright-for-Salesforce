@@ -32,6 +32,7 @@ Write one automated test for each selected test case (TC-001, TC-002, TC-003), u
 
 # Conventions (AUTO-01, no reference script)
 @playwright/test in TypeScript: import { test, expect } from '@playwright/test'; one test.describe per file and one test() per case; web-first assertions with await expect(locator); every action awaited.
+- Libraries (owner decision 137): import only the TypeScript standard library and the libraries of the setup above. Read environment variables with process.env; never load a .env file or add a package for one.
 Set "followsReference" to false and "deviations" to [].
 
 # Login (AUTO-05)
