@@ -24,7 +24,7 @@
   <div class="trio">
     <figure><div class="shot crop"><img src="img/record-steps.png" alt="Record tab with recorded steps"></div><figcaption>Record: work through the flow, steps appear live</figcaption></figure>
     <figure><div class="shot crop"><img src="img/results-case.png" alt="A generated test case"></div><figcaption>Results: reviewable test cases with steps and data</figcaption></figure>
-    <figure><div class="shot crop"><img src="img/automation-files.png" alt="Generated Playwright files"></div><figcaption>Automation: scripts with verified locators</figcaption></figure>
+    <figure><div class="shot crop"><img src="img/automation-files.png" alt="Generated Playwright files"></div><figcaption>Automation: scripts checked against the recording</figcaption></figure>
   </div>
   <div class="footer"><span>By Darshan G Malleshappa</span><span>Version 0.1.0 · December 2026</span></div>
 </section>
@@ -44,7 +44,7 @@
     <div class="arrow">→</div>
     <div class="card"><span class="tag res">Results</span><h4>Review and export</h4><p>Edit, review with a second model, trace to criteria, export CSV, Markdown or Xray.</p></div>
     <div class="arrow">→</div>
-    <div class="card"><span class="tag auto">Automation</span><h4>Get scripts</h4><p>Playwright or Selenium in five languages. Verify every locator on the live page.</p></div>
+    <div class="card"><span class="tag auto">Automation</span><h4>Get scripts</h4><p>Playwright or Selenium in five languages, checked against the recording. Verify locators on the live page.</p></div>
   </div>
   <p class="small"><span class="tag set">Settings</span> add an API key for Groq (free tier), Anthropic (Claude), OpenAI,
     Google Gemini or OpenRouter, or turn on a local Ollama model. Budget caps, masking, the production allowlist and export
@@ -138,7 +138,7 @@
         On the <strong>New Opportunity</strong> form: enter "Acme - 200 Widgets", pick the account "Acme Corp", pick
         12/31/2026 as Close Date, choose the Qualification stage, type a contact email and a portal password, add a
         check, then click <strong>Save</strong>. Tracewright records <strong>18 steps</strong>, including the automatic
-        "Spinner shown for 505 ms" and the success toast.
+        "Spinner shown for 507 ms" and the success toast.
       </div></div>
       <div class="files-box" style="margin-top:4mm">
         <h5>Files behind this screen</h5>
@@ -158,7 +158,7 @@
 <!-- ============================================================ 4 checks and steps -->
 <section class="page">
   <div class="sec"><div class="num">4</div><h2>Checks, observations and editing steps</h2></div>
-  <figure class="wide shot"><img src="img/page-assert.png" alt="" style="height:80mm;object-fit:cover;object-position:top"><figcaption>Assert mode: Alt+click the Opportunity Name field and the check menu opens with the current value filled in</figcaption></figure>
+  <figure class="wide shot"><img src="img/page-assert.png" alt="" style="height:70mm;object-fit:cover;object-position:top"><figcaption>Assert mode: Alt+click the Opportunity Name field and the check menu opens with the current value filled in</figcaption></figure>
   <div class="cols c2" style="margin-top:5mm">
     <div>
       <h3 style="margin-top:0">Checks (Assert mode)</h3>
@@ -181,13 +181,15 @@
         generation</em>, or delete it. Drag a step to reorder it, or press <kbd>Alt</kbd>+<kbd>↑</kbd> /
         <kbd>Alt</kbd>+<kbd>↓</kbd> on its Edit button. <strong>Add note at top</strong> adds context for the model.</p>
       <div class="example"><div class="label">Example: steps 12 to 17 of the recording</div><div class="body">
-<pre>12 Enter "<span class="ph">&lt;MASKED&gt;</span>" in "Partner Portal Password"
-13 Press Tab in "Partner Portal Password"
-14 Check value of "Opportunity Name"
-   equals "Acme - 200 Widgets"          <span class="c">check</span>
+<pre>12 Enter "<span class="ph">&lt;MASKED&gt;</span>" in textbox
+   "Partner Portal Password"         <span class="c">masked</span>
+13 Press Tab in textbox "Partner Portal
+   Password"
+14 Check value of textbox "Opportunity
+   Name" equals "Acme - 200 Widgets"   <span class="c">check</span>
 15 Click button "Save"
    role=button[name="Save", exact]
-16 Spinner shown for 505 ms             <span class="c">auto</span>
+16 Spinner shown for 507 ms             <span class="c">auto</span>
 17 Toast (success) "Opportunity "Acme -
    200 Widgets" was created."           <span class="c">auto</span></pre>
       </div></div>
@@ -297,10 +299,11 @@
         <li><strong>The case list</strong>: search and filter by priority, type, module, object, criterion and tag. Click a case to open it.</li>
         <li><strong>Edit</strong> any field, <strong>Duplicate</strong>, delete or add a manual case; <strong>Undo last change</strong> reverts the last edit.</li>
         <li><strong>Regenerate with AI</strong> rewrites one case from your note and shows both versions side by side before anything changes.</li>
+        <li><strong>Names not seen</strong>: a card lists names in the case that the recording does not show. A hint, not an error.</li>
         <li><strong>Show original values locally</strong> puts the real email back on screen; it is never sent.</li>
       </ol>
       <div class="example"><div class="label">Example: generated suite (8 cases)</div><div class="body">
-        <table>
+        <table style="font-size:8.3pt">
           <tr><th>ID</th><th>Title</th><th>Type</th><th>Pri.</th><th>AC</th></tr>
           <tr><td>TC-001</td><td>Create an opportunity with every required field</td><td>Functional</td><td>High</td><td>AC-1</td></tr>
           <tr><td>TC-002</td><td>Save is blocked when "Opportunity Name" is empty</td><td>Negative</td><td>High</td><td>AC-2</td></tr>
@@ -312,7 +315,7 @@
           <tr><td>TC-008</td><td>"Partner Portal Password" never shows its value</td><td>Security</td><td>Med.</td><td></td></tr>
         </table>
       </div></div>
-      <p class="small" style="margin-top:3mm">Code: <code>sidepanel/tabs/results.js</code> and <code>sidepanel/tabs/results/</code> (editor, diff, review, history), <code>shared/testcases.js</code>, <code>shared/criteria.js</code>.</p>
+      <p class="small" style="margin-top:3mm">Code: <code>sidepanel/tabs/results.js</code>, <code>sidepanel/tabs/results/</code>.</p>
 
     </div>
   </div>
@@ -370,7 +373,7 @@
   <div class="cols shot-left">
     <div class="stack">
       <figure><div class="shot crop" style="height:112mm"><img src="img/automation-options.png" alt=""></div><figcaption>Framework, language, structure and login</figcaption></figure>
-      <figure><div class="shot crop" style="height:112mm"><img src="img/automation-files.png" alt=""></div><figcaption>Generated files, ready to download</figcaption></figure>
+      <figure><div class="shot crop" style="height:112mm"><img src="img/automation-files.png" alt=""></div><figcaption>Generated files, to download or copy</figcaption></figure>
     </div>
     <div>
       <p>Select cases on the Results tab (5 or fewer give the most complete scripts), then open Automation.</p>
@@ -380,7 +383,7 @@
         <li><strong>Data-driven</strong>: cases with the same steps share one test and a data file; every value is checked against your recording and cases.</li>
         <li><strong>Login</strong>: a frontdoor URL from <code>SF_FRONTDOOR_URL</code> (recommended with MFA), username and password from environment variables, or your reference script's own login. Recorded login steps are never replayed.</li>
         <li><strong>Reference script</strong> (optional): your team's style, followed by the model; any deviation is listed.</li>
-        <li><strong>Gaps and assumptions</strong>: anything the recording cannot tell is written as a <code>TODO</code> in the code and listed under the files.</li>
+        <li><strong>Gaps and assumptions</strong>: anything the recording cannot tell is written as a <code>TODO</code> in the code and listed under the files. The messages above the files are explained on the next page.</li>
         <li><strong>Download all as .zip</strong>: every file in its folder, with a <code>README.txt</code> of gaps, code checks and assumptions.</li>
       </ol>
       <div class="example"><div class="label">Example: tests/new-opportunity.spec.ts</div><div class="body">
@@ -400,24 +403,43 @@
   <div class="footer"><span>Tracewright AI · User Guide</span><span>10</span></div>
 </section>
 
-<!-- ============================================================ 10 verify -->
+<!-- ============================================================ 10 after generating -->
 <section class="page">
-  <div class="sec"><div class="num">10</div><h2>Verify locators and Fix with AI</h2></div>
+  <div class="sec"><div class="num">10</div><h2>After generating: status and code checks</h2></div>
   <div class="cols c2">
-    <figure><div class="shot crop" style="height:91mm"><img src="img/automation-verify.png" alt="" style="margin-top:-62mm"></div><figcaption>Verify locators: 3 of 4 pass, L4 has no match</figcaption></figure>
-    <figure><div class="shot crop" style="height:91mm"><img src="img/automation-fix.png" alt="" style="margin-top:-9mm"></div><figcaption>Fix with AI: the proposed locator and code change</figcaption></figure>
+    <figure><div class="shot crop" style="height:112mm"><img src="img/automation-status.png" alt=""></div><figcaption>Validation status, then what to correct</figcaption></figure>
+    <figure><div class="shot crop" style="height:112mm"><img src="img/automation-checks.png" alt=""></div><figcaption>Code checks, grounding and the files</figcaption></figure>
+  </div>
+  <div class="note" style="margin-top:4mm">Yellow boxes are <strong>warnings, not errors</strong>: the scripts were generated. They list what to check before you run them. The <code>README.txt</code> of the .zip repeats the status, code checks, grounding and gaps.</div>
+  <table class="compact" style="margin-top:3mm">
+    <tr><th style="width:52mm">Message</th><th>What it means</th><th style="width:66mm">What to do</th></tr>
+    <tr><td><strong>Code checks</strong>: "takes the first, last or n-th match"</td><td>The model used <code>.first()</code>, <code>.last()</code> or <code>.nth()</code>, so the script can act on the wrong element without failing.</td><td>Remove that part. If several elements then match, scope the locator to its dialog, card or row; if the others are hidden, add a visibility filter. Or generate again.</td></tr>
+    <tr><td><strong>Notes</strong>: "gap(s) had no TODO comment in the code"</td><td>The model reported something the recording does not show, but did not mark it in the code. Tracewright added the TODOs at the top of the file.</td><td>Read the TODO comments and fill in what is missing.</td></tr>
+    <tr><td><strong>Grounding</strong>: "3 of 4 locators from the recording"</td><td>L4 is not in the recording: the model made it up. Green means that every listed locator was recorded.</td><td><strong>Verify only these on the page</strong>, then <strong>Fix with AI</strong> (next page).</td></tr>
+    <tr><td><strong>Validation status</strong></td><td>Six separate checks, each accepted, recovered, unverified or blocked. Tracewright compiles and runs nothing, so it never calls a script ready to run. "Some lines need correction" points to the code checks.</td><td>Correct what is <strong>blocked</strong> first, for example the ID of a record created while recording, then the code checks. Then compile and run the scripts in your own project.</td></tr>
+  </table>
+  <div class="footer"><span>Tracewright AI · User Guide</span><span>11</span></div>
+</section>
+
+<!-- ============================================================ 11 verify -->
+<section class="page">
+  <div class="sec"><div class="num">11</div><h2>Verify locators and Fix with AI</h2></div>
+  <div class="cols c2">
+    <figure><div class="shot crop" style="height:116mm"><img src="img/automation-verify.png" alt="" style="margin-top:-8mm"></div><figcaption>Verify locators: 2 of 4 pass; L1 and L4 need a fix</figcaption></figure>
+    <figure><div class="shot crop" style="height:116mm"><img src="img/automation-fix.png" alt="" style="margin-top:-26mm"></div><figcaption>Fix with AI: the proposed locator and code change</figcaption></figure>
   </div>
   <div class="cols c2" style="margin-top:5mm">
     <div>
       <h3 style="margin-top:0">Verify locators</h3>
       <p>Open the page where the flow was recorded in the same tab and click <strong>Verify locators</strong>. Each
         locator from the script is checked on the live page. A locator passes only with <strong>exactly one visible
-        match</strong> in its frame, on the page where it was recorded, and inside a dialog if it was recorded in one.</p>
+        match</strong> in its frame, on the page where it was recorded, and inside a dialog if it was recorded in one. When
+        hidden copies also match, the result says that it passes only with a visibility filter.</p>
       <p><strong>Highlight</strong> outlines and numbers the matches on the page (dashed: hidden);
         <strong>Clear highlights</strong> removes them.</p>
       <div class="example"><div class="label">Example</div><div class="body">
-        L1 <code>label Opportunity Name</code>, L2 <code>role combobox "Account Name"</code> and L3 <code>label Contact
-        Email</code> pass. L4 <code>css [data-testid="save-opp"]</code> has <strong>no match</strong>: the button's real
+        L2 and L3 pass. L1 has <strong>no match</strong>: the field is required, so its exact name on the page is
+        "*Opportunity Name", as the result says; use that name in the code. L4 <code>css [data-testid="save-opp"]</code> has <strong>no match</strong>: the button's real
         test id is <code>save-opportunity</code>.
       </div></div>
     </div>
@@ -435,12 +457,12 @@
 
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>11</span></div>
+  <div class="footer"><span>Tracewright AI · User Guide</span><span>12</span></div>
 </section>
 
-<!-- ============================================================ 11 tools -->
+<!-- ============================================================ 12 tools -->
 <section class="page">
-  <div class="sec"><div class="num">11</div><h2>The Tools tab</h2></div>
+  <div class="sec"><div class="num">12</div><h2>The Tools tab</h2></div>
   <div class="cols c3">
     <figure><div class="shot crop" style="height:96mm"><img src="img/tools-bug.png" alt=""></div><figcaption>Bug report from recorded steps</figcaption></figure>
     <figure><div class="shot crop" style="height:96mm"><img src="img/tools-data.png" alt=""></div><figcaption>Test data setup with checked records</figcaption></figure>
@@ -488,12 +510,12 @@
       </div>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>12</span></div>
+  <div class="footer"><span>Tracewright AI · User Guide</span><span>13</span></div>
 </section>
 
-<!-- ============================================================ 12 library, settings -->
+<!-- ============================================================ 13 library, settings -->
 <section class="page">
-  <div class="sec"><div class="num">12</div><h2>Recordings library and Settings</h2></div>
+  <div class="sec"><div class="num">13</div><h2>Recordings library and Settings</h2></div>
   <div class="cols c3">
     <figure><div class="shot crop" style="height:104mm"><img src="img/library-saved.png" alt=""></div><figcaption>Recordings library (Record tab)</figcaption></figure>
     <figure><div class="shot crop" style="height:104mm"><img src="img/settings-budget.png" alt=""></div><figcaption>Budget caps</figcaption></figure>
@@ -529,20 +551,22 @@
       </ol>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>13</span></div>
+  <div class="footer"><span>Tracewright AI · User Guide</span><span>14</span></div>
 </section>
 
-<!-- ============================================================ 13 privacy, models -->
+<!-- ============================================================ 14 privacy, models -->
 <section class="page">
-  <div class="sec"><div class="num">13</div><h2>Privacy, models and quick reference</h2></div>
+  <div class="sec"><div class="num">14</div><h2>Privacy, models and quick reference</h2></div>
   <h3 style="margin-top:0">Masking, by example</h3>
   <table>
-    <tr><th>On the page</th><th>Recorded as</th><th>Sent to the model as</th><th>Restored?</th></tr>
-    <tr><td>Partner Portal Password: <code>S3cret!pass</code></td><td><code>&lt;MASKED&gt;</code></td><td><code>&lt;MASKED&gt;</code></td><td>Never: the value never leaves the page</td></tr>
-    <tr><td>Contact Email: <code>jane.doe@example.com</code></td><td>the real value</td><td><code>&lt;EMAIL_1&gt;</code></td><td>On this computer only</td></tr>
-    <tr><td>A phone, card (Luhn-checked), SSN-like number, IBAN, session id, <code>sid=</code></td><td>the real value</td><td><code>&lt;PHONE_1&gt;</code> and similar</td><td>On this computer only</td></tr>
-    <tr><td>Record id <code>006Hn00000XyZ12IAB</code></td><td>the real value</td><td>the real value</td><td>Record ids are not masked</td></tr>
+    <tr><th style="width:66mm">On the page</th><th style="width:22mm">Recorded</th><th>Sent to the model as</th><th>Restored?</th></tr>
+    <tr><td>Partner Portal Password: <code>S3cret!pass</code></td><td><code>&lt;MASKED&gt;</code></td><td><code>&lt;MASKED&gt;</code></td><td>Never</td></tr>
+    <tr><td>Contact Email: <code>jane.doe@example.com</code></td><td>real value</td><td><code>&lt;EMAIL_1&gt;</code></td><td>On this computer only</td></tr>
+    <tr><td>A phone, card (Luhn-checked), SSN-like number, IBAN, session id, <code>sid=</code></td><td>real value</td><td><code>&lt;PHONE_1&gt;</code> and similar</td><td>On this computer only</td></tr>
+    <tr><td>Id of a record the recording opened</td><td>real value</td><td>real value</td><td>Record ids are not masked</td></tr>
+    <tr><td>Id of a record created while recording: <code>006Hn00000XyZ12IAB</code></td><td>real value</td><td><code>&lt;NEW_OPPORTUNITY_ID_1&gt;</code></td><td>Each run creates another record</td></tr>
   </table>
+  <div class="warn" style="margin-top:2mm;padding:2mm 4mm"><strong>Masking is best effort</strong>: it does not guarantee that all confidential data is removed. Use non-confidential test data, turn on <strong>Mask all typed values</strong> where it matters, and read the preview before sending.</div>
   <div class="cols c2" style="margin-top:4mm">
     <div>
       <h3 style="margin-top:0">Privacy</h3>
@@ -555,12 +579,11 @@
       <h3>"I want to change…"</h3>
       <table>
         <tr><th>Change</th><th>Edit</th></tr>
-        <tr><td>A screen's text or layout</td><td><code>sidepanel/tabs/&lt;tab&gt;.js</code></td></tr>
+        <tr><td>A screen</td><td><code>sidepanel/tabs/&lt;tab&gt;.js</code></td></tr>
         <tr><td>Salesforce selectors, URLs</td><td><code>shared/sf-config.js</code></td></tr>
-        <tr><td>Providers and models</td><td><code>shared/providers.js</code></td></tr>
-        <tr><td>Default models and prices</td><td><code>shared/constants.js</code></td></tr>
+        <tr><td>Providers</td><td><code>shared/providers.js</code></td></tr>
+        <tr><td>Models and prices</td><td><code>shared/constants.js</code></td></tr>
         <tr><td>What the model is told</td><td><code>background/prompts/</code></td></tr>
-        <tr><td>App name, version, icon</td><td><code>manifest.json</code></td></tr>
       </table>
       <p class="small" style="margin-top:2mm">After a change, click reload on the card in <code>chrome://extensions</code> and reopen the panel. Run <code>npm test</code> and <code>npm run e2e</code>.</p>
     </div>
@@ -568,8 +591,8 @@
       <h3 style="margin-top:0">Groq models offered (free tier available)</h3>
       <table>
         <tr><th>Model</th><th>Price per 1M (in / out)</th></tr>
-        <tr><td><code>openai/gpt-oss-120b</code> <span class="tag res">Default</span></td><td>$0.15 / $0.60</td></tr>
-        <tr><td><code>openai/gpt-oss-20b</code></td><td>$0.075 / $0.30</td></tr>
+        <tr><td><code>openai/gpt-oss-120b</code> <span class="tag res">Default</span></td><td>$0.33 / $0.71</td></tr>
+        <tr><td><code>openai/gpt-oss-20b</code></td><td>$0.17 / $0.36</td></tr>
         <tr><td><code>qwen/qwen3.8-27b</code></td><td>$0.80 / $4.00</td></tr>
       </table>
       <p class="small" style="margin-top:2mm">Starting prices, marked "check pricing" until you confirm them in <strong>Settings › Advanced › Pricing</strong>. The refreshed model list on your key is the source of truth.</p>
@@ -586,29 +609,30 @@
       <p class="small" style="margin-top:2mm">Providers other than Groq have no starting prices: their cost shows as unknown until you add a price row.</p>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>14</span></div>
+  <div class="footer"><span>Tracewright AI · User Guide</span><span>15</span></div>
 </section>
 
-<!-- ============================================================ 14 troubleshooting -->
+<!-- ============================================================ 15 troubleshooting -->
 <section class="page">
-  <div class="sec"><div class="num">14</div><h2>Troubleshooting</h2></div>
+  <div class="sec"><div class="num">15</div><h2>Troubleshooting</h2></div>
   <table class="compact">
     <tr><th style="width:62mm">Message or problem</th><th>What to do</th></tr>
     <tr><td><strong>"This is a Production org. Recording is blocked."</strong></td><td>Record in a sandbox, Developer, scratch or Trailhead org. If you must record on Production, add the exact host twice in <strong>Settings › Production allowlist</strong>; allowed pages show an orange warning bar.</td></tr>
     <tr><td><strong>"Tracewright cannot access this page."</strong></td><td>Salesforce pages work by default. For another site, click <strong>Settings › Allow recording on any site</strong> and accept Chrome's prompt.</td></tr>
     <tr><td><strong>Key pill: "Key rejected"</strong> · "… rejected the API key."</td><td>The key is wrong, expired or for another provider. Save it again in <strong>Settings › API keys</strong> and click <strong>Test key</strong>.</td></tr>
     <tr><td><strong>"Model not found. Refresh the model list."</strong></td><td>The model is not on your key. Click <strong>Refresh model list</strong> in Settings and choose another model.</td></tr>
-    <tr><td><strong>"… rate limit reached."</strong></td><td>Tracewright retries on its own when the provider says when. Otherwise wait a minute, lower Max cases, or use a smaller batch size.</td></tr>
-    <tr><td><strong>"Request too large for this model or plan."</strong></td><td>Ignore steps you do not need, untick the page snapshot in the preview, or lower Max cases.</td></tr>
+    <tr><td><strong>"… rate limit reached."</strong></td><td>Tracewright retries on its own when the provider says when. Otherwise wait a minute. Test cases: lower Max cases. Scripts: select fewer test cases at a time, mark steps you do not need <strong>Ignore for generation</strong>, or use a paid tier or another provider.</td></tr>
+    <tr><td><strong>"Request too large for this model or plan."</strong></td><td>Mark steps you do not need <strong>Ignore for generation</strong>. For test cases, untick the page snapshot in the preview or lower Max cases; for scripts, select fewer test cases.</td></tr>
     <tr><td><strong>"… did not answer within … s."</strong></td><td>Lower Max cases, pick a faster model, or raise the timeout in <strong>Settings › Advanced</strong>.</td></tr>
     <tr><td><strong>"Received 6 of 8 requested cases."</strong> · output limit</td><td>The answer was cut at the output limit; complete cases were kept. Generate the rest, or raise the output limit in Settings › Advanced.</td></tr>
     <tr><td><strong>Ollama: refused (HTTP 403) or "Could not reach Ollama"</strong></td><td>Set <code>OLLAMA_ORIGINS</code> to the value shown in Settings › Local model and restart Ollama; run <code>ollama serve</code>; <code>ollama pull &lt;model&gt;</code> for a missing model.</td></tr>
+    <tr><td><strong>"Code checks: the scripts were generated, but correct these lines…"</strong></td><td>A warning, not a failed run. Each entry shows the line and what to change; see page 11.</td></tr>
     <tr><td><strong>A locator does not pass Verify</strong></td><td>Open the page where the step was recorded in the same tab (inside the dialog, if it was recorded in one), then verify again or use <strong>Fix with AI</strong>.</td></tr>
     <tr><td><strong>The Salesforce DOM changed</strong></td><td>Override the selector in <strong>Settings › Salesforce selector config</strong> (JSON); no code change is needed.</td></tr>
     <tr><td><strong>Load unpacked says "Manifest file is missing"</strong></td><td>Select the folder that directly contains <code>manifest.json</code>.</td></tr>
-    <tr><td><strong>The panel doesn't show a change you made</strong></td><td>Click reload on the extension card in <code>chrome://extensions</code>, then close and reopen the panel.</td></tr>
+    <tr><td><strong>The panel doesn't show a change you made</strong></td><td>Click reload on the extension card, then close and reopen the panel.</td></tr>
   </table>
-  <div class="cols c2" style="margin-top:6mm">
+  <div class="cols c2" style="margin-top:3mm">
     <div>
       <h3 style="margin-top:0">Shortcuts</h3>
       <table>
@@ -626,7 +650,7 @@
         <code>npm run guide:shots</code> to retake them and <code>npm run guide:pdf</code> to rebuild this PDF.</p>
     </div>
   </div>
-  <div class="footer"><span>Tracewright AI · User Guide</span><span>15</span></div>
+  <div class="footer"><span>Tracewright AI · User Guide</span><span>16</span></div>
 </section>
 
 </body>

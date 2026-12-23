@@ -171,9 +171,9 @@ export class NewOpportunityPage {
   readonly save: Locator;
 
   constructor(private readonly page: Page) {
-    this.name = page.getByLabel('Opportunity Name');
-    this.account = page.getByRole('combobox', { name: 'Account Name' });
-    this.contactEmail = page.getByLabel('Contact Email');
+    this.name = page.getByRole('textbox', { name: 'Opportunity Name', exact: true });
+    this.account = page.getByRole('combobox', { name: 'Account Name', exact: true });
+    this.contactEmail = page.getByRole('textbox', { name: 'Contact Email', exact: true });
     this.save = page.locator('[data-testid="save-opp"]');
   }
 
@@ -183,7 +183,7 @@ export class NewOpportunityPage {
 
   async pickAccount(name: string) {
     await this.account.fill(name.split(' ')[0]);
-    await this.page.getByRole('option', { name }).click();
+    await this.page.getByRole('option', { name }).first().click();
   }
 
   async pickCloseDay(day: number) {
@@ -213,10 +213,10 @@ ${tests}
       { path: pom ? 'pages/new-opportunity.page.ts' : 'tests/new-opportunity.page.ts', role: 'page', content: pageClass },
     ],
     locators: [
-      { id: 'L1', intent: 'Opportunity Name field', strategy: 'label', value: 'Opportunity Name', framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
-      { id: 'L2', intent: 'Account Name lookup', strategy: 'role', value: 'combobox', name: 'Account Name', framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
-      { id: 'L3', intent: 'Contact Email field', strategy: 'label', value: 'Contact Email', framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
-      { id: 'L4', intent: 'Save button', strategy: 'css', value: '[data-testid="save-opp"]', framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
+      { id: 'L1', intent: 'Opportunity Name field', strategy: 'role', value: 'textbox', name: 'Opportunity Name', steps: [2], framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
+      { id: 'L2', intent: 'Account Name lookup', strategy: 'role', value: 'combobox', name: 'Account Name', steps: [4], framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
+      { id: 'L3', intent: 'Contact Email field', strategy: 'role', value: 'textbox', name: 'Contact Email', steps: [10], framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
+      { id: 'L4', intent: 'Save button', strategy: 'css', value: '[data-testid="save-opp"]', steps: [15], framePath: [], shadowPath: [], usedIn: ['NewOpportunityPage'] },
     ],
     gaps: ['The Stage combobox has no stable name; it is found by its current value'],
     assumptions: ['SF_BASE_URL and SF_FRONTDOOR_URL are set in the environment', 'The account "Acme Corp" exists in the org'],

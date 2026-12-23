@@ -5,8 +5,9 @@ and uses a model of your choice (Groq, Anthropic Claude, OpenAI, Google Gemini, 
 to turn it into manual test cases you can export as CSV, TXT or Markdown.
 
 Status: build phases 1 to 6 and Phase 7 release 7.1 are complete. Pushing test cases to Xray Cloud is
-not available yet. The Anthropic, OpenAI, Google Gemini and OpenRouter connections are tested against a mock server
-only; [docs/sandbox-validation.md](docs/sandbox-validation.md) section L is the check against the real services.
+not available yet. The Anthropic, Google Gemini and OpenRouter connections are tested against a mock server only. For
+OpenAI, requests were also checked live from the evaluation tool, not from the side panel.
+[docs/sandbox-validation.md](docs/sandbox-validation.md) section L is the check against the real services.
 
 **User guide:** [Tracewright-AI-Guide.pdf](Tracewright-AI-Guide.pdf) walks through every screen with a worked
 example (its source is [docs/guide/](docs/guide/)).
@@ -111,7 +112,10 @@ No build step is needed. `npm install` is only for the developer tests.
    Tracewright compiles and runs nothing, so it never calls a script ready to run; do that in your own project. A script
    is blocked when it holds the ID of a record that was created while recording (a new run creates another one), runs a
    placeholder such as `<MISSING>` as if it were a locator or a value, needs a library the chosen framework does not
-   bring, or was escaped twice by the model. **Locators by class** tells made-up locators from those the model honestly
+   bring, or was escaped twice by the model. **Code checks** name the lines of a finished script that need your
+   correction, with the code and what to change: see
+   [Messages after generating scripts](#messages-after-generating-scripts).
+   **Locators by class** tells made-up locators from those the model honestly
    reported as missing. Such a file is kept as the model wrote
    it; when there is one safe way to read it, a recovered copy is offered beside it, named as one no parser has checked.
 7. **Budget (Settings):** a per-run and a monthly cap in USD, and whether going over asks you or blocks the run. They
@@ -151,11 +155,33 @@ No build step is needed. `npm install` is only for the developer tests.
     <td align="center"><img src="docs/guide/img/results-review.png" width="250" alt="AI review of the suite by a second model"><br><sub><b>Results:</b> review by a second model</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/guide/img/automation-status.png" width="250" alt="Validation status, notes and code checks of generated scripts"><br><sub><b>Automation:</b> validation status and code checks</sub></td>
     <td align="center"><img src="docs/guide/img/automation-verify.png" width="250" alt="Verify locators on the live page"><br><sub><b>Automation:</b> verify locators on the page</sub></td>
+    <td align="center"><img src="docs/guide/img/automation-fix.png" width="250" alt="A locator fix proposed by the model and checked on the page"><br><sub><b>Automation:</b> Fix with AI, checked on the page</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/guide/img/tools-bug.png" width="250" alt="Tools: bug report drafted from recorded steps"><br><sub><b>Tools:</b> bug report from the steps</sub></td>
     <td align="center"><img src="docs/guide/img/library-saved.png" width="250" alt="Recordings library on the Record tab"><br><sub><b>Library:</b> saved recordings</sub></td>
+    <td align="center"><img src="docs/guide/img/tools-data.png" width="250" alt="Tools: test data setup with checked records"><br><sub><b>Tools:</b> test data setup</sub></td>
   </tr>
 </table>
+
+### Messages after generating scripts
+
+Yellow boxes above the files are warnings, not errors: the scripts were generated, and these are the points to check
+before you run them.
+
+| Message | What it means | What to do |
+|---|---|---|
+| **Code checks:** "takes the first, last or n-th match" | The model used `.first()`, `.last()` or `.nth()`. When several elements match, the script can act on the wrong one without failing. | Remove that part. If more than one element then matches, scope the locator to its dialog, card or row; if the others are hidden, add a visibility filter such as `.filter({ visible: true })`. Or generate the scripts again. |
+| **Notes:** "5 gap(s) had no TODO comment in the code" | The model reported things the recording does not show, but did not mark them in the code. Tracewright added them as TODO comments at the top of the named file. | Read the TODO comments and fill in what is missing. |
+| **Grounding:** "7 of 7 locators from the recording" | Green: every listed locator comes from your recording. It does not say that each one matches exactly one element today. | Run **Verify locators** on the page. |
+| **Grounding:** "Not from the recording" | The model made up a locator or URL. Each is a gap with a TODO. | Check it with **Verify only these on the page**, then **Fix with AI** or correct it by hand. |
+| **Validation status:** "Not execution-ready: some lines need correction (see Code checks)…" | Nothing blocks the scripts, but the code check found lines to correct. Tracewright did not compile or run them. | Correct the lines listed under **Code checks**, then compile and run the scripts in your own project. |
+| **Validation status:** "Blocked" | A script cannot work as it is, for example because it holds the ID of a record created while recording. | Correct the points listed below the message first. |
+
+The validation status, code checks, grounding and gaps are also in the `README.txt` of the .zip download and in the
+Markdown download.
 
 ### Production orgs
 
@@ -174,13 +200,14 @@ Salesforce hosts and local test pages work by default. To record a non-Salesforc
   evidence grounding, source syntax and libraries, and on the built-in test pages for their locators, but none was
   compiled or run against an application. Tracewright never shows a script as execution-ready without compile and
   runtime results: compile and run the scripts in your own project.
-- **Rate limits.** Free plans with small per-minute token limits may refuse a script request. If that happens, lower
-  **Max cases**, turn off screenshots in the prompt, or use a paid tier or another provider.
+- **Rate limits.** Free plans with small per-minute token limits may refuse a script request. If that happens, select fewer
+  test cases at a time, mark recorded steps you do not need **Ignore for generation**, or use a paid tier or another
+  provider.
 - **Created-record detection reads the English UI only, and is not confirmed on a real org.** A record that was
   opened from a success message is known as created only when the message says, in English, that it "was created";
-  that wording has not yet been checked on a real org. A record saved on the object's New page is recognized from the
-  page addresses alone. When a created record is not recognized, its ID is sent like any other record ID, and a script
-  that hardcodes it is not blocked.
+  that wording has not yet been checked on a real org. A record saved on the object's New page is recognized from
+  the page addresses and the step before it, without the message. When a created record is not recognized, its ID is
+  sent like any other record ID, and a script that hardcodes it is not blocked.
 - **The newest line of the automation prompt** (generated scripts read environment variables without extra packages)
   was checked live on one OpenAI model, not on the default Groq model.
 - **The latest recorder, Highlight and masking fixes** were tested on the built-in test pages and in automated browser

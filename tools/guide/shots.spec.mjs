@@ -212,6 +212,11 @@ test('guide screenshots', async ({ context, sw, extensionId }) => {
     await waitForStorage(sw, 'automation', (a) => a && a.files && a.files.length >= 2, 30_000);
     await panel.waitForTimeout(400);
     await scrollTo(auto.getByRole('heading', { name: /Playwright TypeScript:/ }));
+    await shot(panel, 'automation-status');
+    // The example answer takes a first match on purpose, so the guide can show what a code check finding looks like.
+    await scrollTo(auto.getByText(/^Code checks:/).first(), 60);
+    await shot(panel, 'automation-checks');
+    await scrollTo(auto.locator('.file-name').first(), 16);
     await shot(panel, 'automation-files');
     await page.goto(FIXTURE + '/lightning/o/Opportunity/new');
     await expect(page.getByRole('dialog', { name: 'New Opportunity' })).toBeVisible();
@@ -221,7 +226,7 @@ test('guide screenshots', async ({ context, sw, extensionId }) => {
     await expect(verify.locator('#verify-summary')).toBeVisible();
     await scrollTo(verify);
     await shot(panel, 'automation-verify');
-    const fixBtn = verify.getByRole('button', { name: /^Fix L\d with AI/ }).first();
+    const fixBtn = verify.getByRole('button', { name: /^Fix L4 with AI/ });
     if (await fixBtn.count()) {
       await fixBtn.click();
       const fix = verify.getByRole('region', { name: /Proposed fix for/ });
