@@ -83,7 +83,7 @@ function fileSyntax(f, checked) {
  *   parser result of a file (tools/eval/syntax.js checkFiles); the others only when something really compiled or ran it
  * @returns {{overall:'accepted'|'recovered'|'unverified'|'blocked', executionReady:boolean,
  *   stages:{id:string, label:string, status:string, detail:string}[],
- *   files:{name:string, status:string, syntax:string, reasons:string[]}[], blockers:string[], unresolved:string[]}}
+ *   files:{name:string, status:string, syntax:string, reasons:string[]}[], blockers:string[], unresolved:string[], codeFindings:number}}
  */
 export function executionReadiness(run, evidence = {}) {
   const setup = (FRAMEWORKS[run.framework] || {}).label || 'chosen';
@@ -130,7 +130,7 @@ export function executionReadiness(run, evidence = {}) {
   const statuses = stages.map((s) => s.status);
   const passed = statuses.every((s) => s === 'accepted');
   const overall = blockers.length || statuses.includes('blocked') ? 'blocked' : passed && !unresolved.length ? 'accepted' : statuses.includes('recovered') ? 'recovered' : 'unverified';
-  return { overall, executionReady: overall === 'accepted', stages, files, blockers, unresolved };
+  return { overall, executionReady: overall === 'accepted', stages, files, blockers, unresolved, codeFindings: (run.issues || []).length };
 }
 
 const HEADLINES = {
@@ -139,6 +139,8 @@ const HEADLINES = {
   unverified: 'Not execution-ready: nothing is known to be wrong, but the scripts were not compiled or run.',
   accepted: 'Execution-ready: every check passed, compilation and a run included.',
 };
+/** Decision 158 An unverified run whose code check found lines to correct. */
+const UNVERIFIED_FOUND = 'Not execution-ready: some lines need correction (see Code checks), and the scripts were not compiled or run.';
 
 /**
  * Decision 98 The locator checks of a run, kept over several pages: a locator passes on the page where it was recorded,
@@ -156,10 +158,12 @@ export function mergeVerification(before, checked) {
   return { at: checked.at, results };
 }
 
-/** Decision 98 The same words everywhere: a headline, one line per status, the blockers and what is still open. */
+/**
+ * Decisions 98 and 158 The same words everywhere: a headline, one line per status, the blockers and what is still open.
+ */
 export function readinessText(r) {
   return {
-    headline: HEADLINES[r.overall],
+    headline: r.overall === 'unverified' && r.codeFindings ? UNVERIFIED_FOUND : HEADLINES[r.overall],
     stages: r.stages.map((s) => `${s.label}: ${s.status} (${s.detail})`),
     blockers: r.blockers,
     unresolved: r.unresolved,

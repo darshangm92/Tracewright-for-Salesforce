@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { executionReadiness, readinessText, mergeVerification, STAGES } from '../shared/execution-readiness.js';
 import { unsupportedDependencies, importsOf } from '../shared/dependencies.js';
-import { processAutomation, filesToMarkdown, scriptArchive } from '../shared/automation.js';
+import { processAutomation, filesToMarkdown, scriptArchive, codeIssueLines, CODE_CHECK_TITLE } from '../shared/automation.js';
 import { measureAutomation } from '../tools/eval/integrity.js';
 import { FRAMEWORKS } from '../shared/constants.js';
 
@@ -29,6 +29,33 @@ test('decision 98: valid JSON and valid syntax are not execution-ready', () => {
   assert.equal(executionReadiness(good(), { syntax: parsed('valid'), ...DONE }).executionReady, false, 'locators not checked');
   assert.equal(executionReadiness(checked, DONE).executionReady, false, 'syntax not checked');
   assert.equal(executionReadiness({ ...checked, gaps: ['A path is missing.'] }, { syntax: parsed('valid'), ...DONE }).executionReady, false, 'an open gap');
+});
+
+test('decision 158: the headline of an unverified run with code check findings says so; nothing else changes', () => {
+  const CLEAN = 'Not execution-ready: nothing is known to be wrong, but the scripts were not compiled or run.';
+  const FOUND = 'Not execution-ready: some lines need correction (see Code checks), and the scripts were not compiled or run.';
+  const issues = [{ file: 'a.spec.ts', line: 1, check: 'first', text: 'takes the first, last or n-th match', code: 'x.first()' }];
+  const clean = executionReadiness(good());
+  const found = executionReadiness(good({ issues }));
+  assert.equal(readinessText(clean).headline, CLEAN);
+  assert.equal(readinessText(found).headline, FOUND);
+  assert.deepEqual([found.overall, found.executionReady, found.stages, found.blockers], [clean.overall, clean.executionReady, clean.stages, clean.blockers]);
+  // Blocked and recovered runs keep their headline.
+  const blocked = readinessText(executionReadiness(good({ issues, missingCases: ['TC-002'] })));
+  assert.equal(blocked.headline, readinessText(executionReadiness(good({ missingCases: ['TC-002'] }))).headline);
+  assert.match(blocked.headline, /^Blocked: do not run these scripts/);
+  assert.match(readinessText(executionReadiness(good({ issues, validity: { raw: false, recovered: true, errors: [] } }))).headline, /^Recovered, not execution-ready/);
+  // The .zip README.txt and the Markdown download say it too, and both have the list the headline points to.
+  const run = good({ issues });
+  for (const [text, markdown] of [[scriptArchive(run, run.files).readme, false], [filesToMarkdown(run, run.files), true]]) {
+    assert.ok(text.includes(`Validation status. ${FOUND}`), text);
+    assert.ok(text.includes(CODE_CHECK_TITLE), text);
+    assert.ok(text.includes(codeIssueLines(run, { markdown })[0]), text);
+  }
+  assert.doesNotMatch(filesToMarkdown(good(), good().files), /Code checks/);
+  // Markdown: a placeholder in the code stays readable, and code with a backtick does not end the span.
+  const spans = codeIssueLines({ issues: ["fill('<EMAIL_1>').first()", 'locator(`.a`).first()'].map((code) => ({ file: 'a.ts', line: 1, text: 't.', code })) }, { markdown: true });
+  assert.deepEqual(spans, ["a.ts line 1: t. Code: `fill('<EMAIL_1>').first()`", 'a.ts line 1: t. Code: `` locator(`.a`).first() ``']);
 });
 
 test('decision 98: each status changes by itself', () => {

@@ -110,9 +110,14 @@ const ID_IN_CODE = /#([A-Za-z_][\w-]*)|\[id\s*=\s*\\?["']([^"'\\]+)|@id\s*=\s*\\
 export const CODE_CHECK_TITLE = 'Code checks: the scripts were generated, but correct these lines before you run them';
 const ISSUE_CODE_MAX = 200;
 
-/** Decision 157 The code check findings as text: file, line, what to change and the code. */
-export function codeIssueLines(run) {
-  return ((run && run.issues) || []).map((i) => `${i.file} line ${i.line}: ${i.text}${i.code ? ` Code: ${i.code}` : ''}`);
+/**
+ * Decision 157 The code check findings as text: file, line, what to change and the code.
+ * @param {any} run
+ * @param {{markdown?:boolean}} [opts] Markdown puts the code in a code span (a placeholder such as <EMAIL_1> would vanish).
+ */
+export function codeIssueLines(run, opts = {}) {
+  const span = (c) => (!opts.markdown ? c : c.includes('`') ? `\`\` ${c} \`\`` : `\`${c}\``);
+  return ((run && run.issues) || []).map((i) => `${i.file} line ${i.line}: ${i.text}${i.code ? ` Code: ${span(i.code)}` : ''}`);
 }
 
 /**
@@ -552,6 +557,8 @@ export function filesToMarkdown(run, files) {
   section(`Validation status. ${ready.headline}`, ready.stages);
   section('Correct before running', ready.blockers);
   section('Still open', ready.unresolved);
+  // Decision 158: the headline of an unverified run points to these.
+  section(CODE_CHECK_TITLE, codeIssueLines(run, { markdown: true }));
   section('Files escaped twice: blocked', recoveryLines(run.files));
   section('Scripts that depend on a rejected locator', rejectedLocatorLines(run.files));
   section('Not from the recording', notFromRecording(run, { markdown: true }));
