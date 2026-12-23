@@ -1,6 +1,6 @@
 // Release 7.1 end to end (SPEC section 18, owner decisions 58 to 64): UX-01 ready line, UX-02 getting-started card,
 // UX-03 tab indicators and Next step, UX-04 key pill and "Key rejected", UX-05 recording options at 360 x 640, UX-06
-// empty state with the library. With TW_SCREENSHOTS=1 the 360 px screenshots for docs/phase-7-report.md are saved.
+// empty state with the library. With TW_SCREENSHOTS=1 the 360 px screenshots for the owner's private Phase 7 report are saved.
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';

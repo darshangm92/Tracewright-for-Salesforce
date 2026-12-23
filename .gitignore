@@ -17,3 +17,5 @@ docs/**/*.md
 !docs/locator-strategy.md
 !docs/sandbox-validation.md
 docs/screenshots/
+# Zephyr Scale import check file (decision 139): kept locally, not published (decision 150)
+docs/tracewright-zephyr-scale-import-check.csv

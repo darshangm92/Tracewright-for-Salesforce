@@ -3,7 +3,7 @@
 One runbook for everything that is still unverified on a real Salesforce org, with a real Groq key, a scratch org and
 a real Xray Cloud tenant. Phases 1 to 3 are functionally accepted on the fixtures, Phase 4 is complete on fixtures, and
 Phase 5 is built on fixtures; **release acceptance waits for this pass** (owner, 2026-12-04 and 2026-12-05). It merges
-the manual checklists of `phase-1-report.md` to `phase-5-report.md` (section 7 of each) into one ordered session, so
+the manual checklists of the Phase 1 to Phase 5 reports (section 7 of each; the owner's private working documents) into one ordered session, so
 the org is set up once.
 
 ### Minimum coverage (owner, Phase 4 review)
@@ -34,7 +34,7 @@ dated CONFIRMED note.
 opportunity and its primary quote Q-03960). Method: the live DOM was read in Chrome with the browser's native
 `querySelectorAll`, the way a content script sees it. The Tracewright side panel was not used, so these are
 selector-level results: the checkbox lines below stay open until the same steps are recorded with Tracewright. Details
-and markup notes: `docs/real-org-findings-2026-12-12.md`. Config changes: `shared/sf-config.js`, notes marked
+and markup notes: the owner's private findings report of 2026-12-12 (Developer Edition org with CPQ). Config changes: `shared/sf-config.js`, notes marked
 "CONFIRMED 2026-12-12".
 
 | Assumption / area | Result |
@@ -213,7 +213,7 @@ import tests (I9: Zephyr Scale Cloud). Lines are numbered I1 to I9 for the table
       Importer)**; the warning appears first. In Xray, Test Case Importer > CSV, map the columns as the mapping guide
       says (Issue Id, Summary, Test Type are required) and import. Every value arrives exactly as written (no `'`
       prefix, nothing evaluated). Each case becomes one Manual test with its steps. Record the mapping that worked (and any column that
-      had to change, such as Priority values or the Labels delimiter) in `docs/phase-5-report.md` section 7; the
+      had to change, such as Priority values or the Labels delimiter) in the owner's private Phase 5 report, section 7; the
       profile is then marked tenant-confirmed.
 - [ ] **I8** Model comparison with a real key: compare gpt-oss-120b and gpt-oss-20b; the judge is qwen (or the model you
       choose); the costs and the judge scores look plausible.

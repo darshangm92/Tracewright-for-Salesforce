@@ -218,7 +218,7 @@ test('GEN-10 SF-08 SF-10 EXP-05 EXP-06 story, running user and metadata reach th
   // SF-08 import, then select one optional field (decision 23).
   await panel.getByLabel('Describe output (JSON)').fill(JSON.stringify(DESCRIBE));
   await panel.getByRole('button', { name: 'Import pasted JSON' }).click();
-  // Scoped to the tab: the hidden #announcer repeats the message 30 ms later (PROGRESS.md, "Hidden announcer in E2E").
+  // Scoped to the tab: the hidden #announcer repeats the message 30 ms later (the owner's private build notes, "Hidden announcer in E2E").
   await expect(panel.getByRole('tabpanel', { name: 'Context' }).getByText('Imported Opportunity (Opportunity): 4 fields.')).toBeVisible();
   const entry = panel.locator('details.meta-entry');
   // Decision 27: Name was typed in (observed), Stage is required; Amount is only shown on the page, so it is not sent.

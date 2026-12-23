@@ -2,7 +2,7 @@
 // These are STARTING VALUES (SPEC section 16). Verify on a real org before relying on them.
 // Users can override any key from Settings > Salesforce selector config (JSON, deep-merged).
 // Keys marked "CONFIRMED 2026-12-12" were checked on a Developer Edition org with CPQ in the Sales Console app
-// (docs/real-org-findings-2026-12-12.md); everything else is still a starting value.
+// (the owner's private findings report of 2026-12-12); everything else is still a starting value.
 //
 // Console apps (Sales Console, CONFIRMED 2026-12-12): hidden workspace tabs stay in the DOM, so a selector also
 // matches elements of tabs that are not shown. Every lookup must count visible matches only (the snapshot's
