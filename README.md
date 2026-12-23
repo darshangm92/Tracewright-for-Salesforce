@@ -168,6 +168,20 @@ warning bar.
 Salesforce hosts and local test pages work by default. To record a non-Salesforce app, click
 **Settings > Allow recording on any site** and accept Chrome's permission prompt.
 
+## Known limitations
+
+- **Generated scripts are not compiled or run.** The generated scripts of the evaluation benchmark were checked for
+  evidence grounding, source syntax and libraries, and on the built-in test pages for their locators, but none was
+  compiled or run against an application. Tracewright never shows a script as execution-ready without compile and
+  runtime results: compile and run the scripts in your own project.
+- **Rate limits.** Free plans with small per-minute token limits may refuse a script request. If that happens, lower
+  **Max cases**, turn off screenshots in the prompt, or use a paid tier or another provider.
+- **Created-record detection reads the English UI only, and is not confirmed on a real org.** A record that was
+  opened from a success message is known as created only when the message says, in English, that it "was created";
+  that wording has not yet been checked on a real org. A record saved on the object's New page is recognized from the
+  page addresses alone. When a created record is not recognized, its ID is sent like any other record ID, and a script
+  that hardcodes it is not blocked.
+
 ## Data sent to model providers
 
 Tracewright has no server, account or analytics. The only network calls go to `api.groq.com`, to the other model
