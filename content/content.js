@@ -181,9 +181,13 @@
   // frame holding a masked field is blacked out whole, using frameRect(). Owner decision 130: picklist buttons and lookups
   // (role combobox) follow the masking of decisions 124 and 125; an open list is blacked out when its combobox is masked,
   // when it is sensitive itself (its name or API name), or when all typed values are masked; multi-select lists and rich
-  // text are covered the same way. Nothing is written to the page. Too many fields to check is reported, not guessed.
+  // text are covered the same way. Owner decision 140: in a grid column sensitive by its header or field, every cell and what
+  // it draws, and an edit-trigger editor outside its row. Nothing is written to the page. Too many fields to check is
+  // reported, not guessed.
   const EDITABLE = 'input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="image"]),textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"],[role=combobox]';
   const RECT_FIELDS_MAX = 1500;
+  // Decision 140: grid cells looked at, only in grids with a sensitive column.
+  const RECT_CELLS_MAX = 3000;
 
   /** SEC-02 / decision 130 Is an editable control's value masked in a screenshot? */
   function editableMasked(el) {
@@ -239,11 +243,13 @@
     let drawnFrames = 0;
     let unreliable = '';
     const add = (el) => { const r = rectOf(el); if (r) rects.push(r); };
-    for (const r of collectRoots(document)) {
+    const roots = collectRoots(document);
+    sweepTies(); // decision 141 (F3)
+    for (const r of roots) {
       for (const el of r.querySelectorAll(EDITABLE)) {
         if (++seen > RECT_FIELDS_MAX) { unreliable = 'tooMany'; break; }
         if (isOwnHost(el) || !L.isVisible(el)) continue;
-        if (editableMasked(el)) add(el);
+        if (editableMasked(el) || pendingEditorMasked(el)) add(el);
       }
       for (const list of r.querySelectorAll('[role=listbox]')) {
         if (++seen > RECT_FIELDS_MAX) { unreliable = 'tooMany'; break; }
@@ -255,6 +261,17 @@
       // Decision 130: every drawn frame must answer for itself; the worker compares this count with the frames that did.
       for (const f of r.querySelectorAll('iframe,frame')) { const b = rectOf(f); if (b && b.w >= 2 && b.h >= 2 && L.isVisible(f)) drawnFrames++; }
       if (unreliable) break;
+    }
+    // Decision 140: every cell of a grid column sensitive by header or field (its closed value), and whatever is drawn in
+    // it (an open editor, a list), which can reach past the cell's box. Too many cells to look at is reported.
+    if (!unreliable) {
+      const sc = I.sensitiveCells(roots, state.cfg, (c) => columnSensitive(c.header, c.field), RECT_CELLS_MAX);
+      if (sc.over) unreliable = 'tooMany';
+      for (const c of sc.cells) {
+        if (isOwnHost(c)) continue;
+        add(c);
+        for (const n of I.deepAll(c, [EDITABLE, '[role=listbox]', '[role=option]'])) if (L.isVisible(n)) add(n);
+      }
     }
     const vv = window.visualViewport;
     return {
@@ -604,6 +621,8 @@
       masked: m.masked,
       text: hasValue ? '' : choice ? M.MASKED : L.cleanText(el.innerText != null ? el.innerText : el.textContent, A.EXPECTED_MAX),
       choice: !!choice,
+      // SEC-02 decision 141 (F1): the element shows a value of a sensitive grid column (or is a masked edit-trigger editor).
+      gridMasked: !!(choice && choice.kind === 'cell'),
       checked: tag === 'input' ? !!el.checked : el.getAttribute('aria-checked') === 'true',
       count: top ? top.matchCount : 1,
       url: location.pathname,
@@ -614,8 +633,11 @@
   function recordAssert(r) {
     const el = r.assertType === 'urlContains' ? null : r.info.el;
     if (el && !el.isConnected) return;
-    // Decision 124: on a masked picklist or option, a text assert would hold the chosen value too.
-    const masked = (r.assertType === 'valueEquals' && r.info.masked) || (r.info.choice && ['textEquals', 'textContains'].includes(r.assertType));
+    // Decision 124: on a masked picklist or option, a text assert would hold the chosen value too. Decision 141 (F1): on a
+    // value of a sensitive grid column, every type that holds a value (text, value, a checkbox's state) is masked, also
+    // when the expected value was typed into the menu by hand.
+    const masked = (r.assertType === 'valueEquals' && r.info.masked) || (r.info.choice && ['textEquals', 'textContains'].includes(r.assertType))
+      || (r.info.gridMasked && ['textEquals', 'textContains', 'valueEquals', 'checked'].includes(r.assertType));
     emit('assert', el, () => ({ assertType: r.assertType, expected: masked ? M.MASKED : r.expected, masked }));
   }
 
@@ -644,6 +666,7 @@
     editableTimers.clear();
     recordedValue = new WeakMap();
     typedIn = new WeakSet();
+    ties = new Map(); // decision 141 (F3): no editor stays tied from an earlier recording
     if (!baselineFocused) return;
     let a = document.activeElement;
     for (let i = 0; a && i < 12; i++) {
@@ -699,11 +722,19 @@
     return L.describe(el, { cfg: state.cfg, unstable: state.unstable });
   }
 
-  /** SEC-02 capture-time masking: sensitive fields and "mask all typed values". */
-  function maskedValue(el, desc, value) {
+  /** SEC-02 Is a control sensitive by its own type, name, id, label, aria-label or placeholder, or its field's API name? */
+  function fieldSensitive(el, desc) {
     // Decision 124: the field's API name counts too, as it does in the page snapshot.
     const info = { inputType: desc.inputType, name: el.getAttribute('name') || '', id: el.id || '', label: desc.label, ariaLabel: desc.ariaLabel, placeholder: desc.placeholder, apiName: apiNameOf(el) };
-    if (M.isSensitiveField(info, state.sensitive)) return { value: M.MASKED, masked: true };
+    return M.isSensitiveField(info, state.sensitive);
+  }
+
+  /**
+   * SEC-02 capture-time masking: sensitive fields and "mask all typed values". Decision 141 (F1): a control whose value
+   * belongs to a grid column sensitive by header or field (`gridColumnMasked`), on every path that masks a value.
+   */
+  function maskedValue(el, desc, value) {
+    if (fieldSensitive(el, desc) || gridColumnMasked(el)) return { value: M.MASKED, masked: true };
     if (state.maskAllTyped) return { value: M.MASKED, masked: true };
     const v = String(value == null ? '' : value);
     return { value: v.length > VALUE_MAX ? v.slice(0, VALUE_MAX) : v, masked: false };
@@ -789,9 +820,64 @@
   /**
    * SEC-02 decisions 124 and 125 Does an event on this element need its target masked? null when not; else
    * `{kind:'option', boxes}` for an option of a masked combobox, `{kind:'combobox', box, values}` for the combobox.
+   * Decision 141 (F1): `{kind:'cell', box, values}` for an element that shows a value of a sensitive grid column, whatever
+   * its own kind (its own values are added), unless the option or incomplete-container masking already blanks more.
    */
   function choiceMasking(el) {
     if (!el || el.nodeType !== 1) return null;
+    const own = ownChoiceMasking(el);
+    // An option (blanked whole) and an incomplete inspection (everything from the text suppressed) are already stronger.
+    if (own && (own.kind === 'option' || (own.kind === 'container' && !own.complete))) return own;
+    const cell = gridValueMasking(el);
+    if (!cell) return own;
+    if (own && own.values) cell.values = longestFirst([...cell.values, ...own.values]);
+    return cell;
+  }
+
+  function longestFirst(values) {
+    return [...new Set(values.filter(Boolean))].sort((a, b) => b.length - a.length);
+  }
+
+  /** Controls whose value is the value of the grid cell that holds them (checkbox states are not text). */
+  const CELL_VALUE_CONTROLS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea,[contenteditable=""],[contenteditable="true"],[role=combobox],[role=textbox]';
+
+  /**
+   * SEC-02 decision 141 (F1) Does this element show a value of a grid column sensitive by its header or its field? True for
+   * an element inside a data cell of such a column (its closed value, an editor in it, the cell itself) and for an
+   * edit-trigger editor masked for such a column (`pendingEditorMasked`, F3). Returns `{kind:'cell', box, values}` with the
+   * values the element and its cell show (text and control values), longest first; else null.
+   */
+  function gridValueMasking(el) {
+    let gi = null;
+    try { gi = gridInfo(el); } catch { return null; }
+    let cell = null;
+    if (gi && gi.row) {
+      if (gi.isHeaderRow || !gi.cell || !columnSensitive(gi.column, gi.columnField)) return null;
+      cell = gi.cell;
+    } else if (!pendingEditorMasked(el)) return null;
+    const values = [];
+    const add = (v) => { const s = L.cleanText(v == null ? '' : String(v), 1e6); if (s) values.push(s); };
+    const controls = (n) => { for (const c of [n, ...I.deepAll(n, [CELL_VALUE_CONTROLS])]) if (c.matches(CELL_VALUE_CONTROLS)) add(I.controlValue(c)); };
+    if (cell) {
+      // The cell's value as REC-14 reads it (`cellValueOf`): its controls' values, and its text without its labels, buttons
+      // (the edit trigger) and assistive text, which name the column rather than hold its value.
+      const clone = cell.cloneNode(true);
+      for (const n of clone.querySelectorAll('label,button,.slds-assistive-text')) n.remove();
+      add(clone.textContent);
+      controls(cell);
+    }
+    if (el !== cell) {
+      if (!L.isFormControl(el)) { add(el.innerText); add(el.textContent); }
+      controls(el);
+    }
+    const tie = ties.get(el);
+    if (tie) add(tie.oldValue);
+    if (!cell && pendingCell) add(pendingCell.oldValue);
+    return { kind: 'cell', box: el, values: longestFirst(values) };
+  }
+
+  /** SEC-02 decisions 124, 125 and 131 The masking an element's own kind needs (option, list, combobox, control, container). */
+  function ownChoiceMasking(el) {
     // Decision 131: an item of a list that holds an option (a multi-select's list item, dragged or clicked) is that option.
     const inList = el.closest('[role=listbox]');
     const option = el.closest('[role=option]') || (inList && inList !== el ? el.querySelector('[role=option]') : null);
@@ -862,7 +948,16 @@
       else if (d.tagName === 'TEXTAREA') values.push(L.cleanText(d.value, 1e6), L.cleanText(d.textContent, 1e6));
       else values.push(L.cleanText(d.innerText, 1e6), L.cleanText(d.textContent, 1e6));
     }
-    return { masked, values: [...new Set(values.filter(Boolean))].sort((a, b) => b.length - a.length), complete: list.length <= INSIDE_MAX };
+    // Decision 141 (F1): the data cells of a grid column sensitive by header or field inside the element (a whole row):
+    // their text is a value too. The cell itself is not its own container (`gridValueMasking` covers it).
+    let sc = { cells: [], over: false };
+    try { sc = I.sensitiveCells([el], state.cfg, (c) => columnSensitive(c.header, c.field), INSIDE_MAX, el); } catch { sc = { cells: [], over: true }; }
+    for (const c of sc.cells) {
+      if (c === el || masked.some((m) => I.composedContains(m, c))) continue;
+      masked.push(c);
+      values.push(L.cleanText(c.innerText, 1e6), L.cleanText(c.textContent, 1e6), ...I.deepAll(c, [CELL_VALUE_CONTROLS]).map((x) => L.cleanText(I.controlValue(x), 1e6)));
+    }
+    return { masked, values: [...new Set(values.filter(Boolean))].sort((a, b) => b.length - a.length), complete: list.length <= INSIDE_MAX && !sc.over };
   }
 
   /**
@@ -928,6 +1023,25 @@
       };
     }
     const values = choice.values;
+    if (choice.kind === 'cell') {
+      // Decision 141 (F1): the element shows a value of a sensitive grid column. Its text is that value; a name is kept only
+      // when it is the element's own (aria-label, aria-labelledby, a form control's label) and holds no part of a value;
+      // labels, attributes and locators are kept when they hold none (a control's label, the column's field attribute,
+      // structural CSS). Text locators never.
+      const has = (s) => s != null && s !== '' && withoutParts(s, values) !== String(s);
+      const keep = (s) => (has(s) ? M.MASKED : s);
+      const ownName = !!(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) || L.isFormControl(el);
+      const testAttributes = {};
+      for (const [k, v] of Object.entries(desc.testAttributes || {})) if (!has(v)) testAttributes[k] = v;
+      return {
+        ...desc, accessibleName: !desc.accessibleName ? '' : ownName ? keep(desc.accessibleName) : M.MASKED,
+        label: keep(desc.label), ariaLabel: keep(desc.ariaLabel), placeholder: keep(desc.placeholder), title: keep(desc.title), text: blank(desc.text),
+        name: has(desc.name) ? '' : desc.name, id: has(desc.id) ? '' : desc.id, testAttributes,
+        candidates: (desc.candidates || []).filter((c) => c.strategy !== 'text'
+          && (ownName || (c.strategy !== 'role' && c.strategy !== 'label')) && ![c.value, c.name, c.css, c.attr, c.scope && c.scope.name].some(has)),
+        masked: true,
+      };
+    }
     if (choice.kind === 'container') {
       // Decision 131 follow-up. Complete inspection: the rendered text is rebuilt with the masked controls cut out, and a
       // name that comes from that text follows it; a name given by aria-label or aria-labelledby, labels and attributes
@@ -1017,6 +1131,7 @@
     if (!autoStep && !(type === 'click' && picker.inPicker)) { picker.clicks = 0; picker.el = null; picker.opener = false; }
     // Owner decision 28: the last user step, so a picker's opener click can be folded into "Pick date".
     if (!autoStep) lastUserStep = { type, el, at: Date.now() };
+    if (!autoStep) sweepTies(); // decision 141 (F3): an editor hidden since the last step is no longer tied
     const base = {
       type,
       ts: Date.now(),
@@ -1122,7 +1237,8 @@
     const gi = gridInfo(el);
     if (gi && gi.row && !gi.isHeaderRow) {
       if (I.isEditTrigger(el, state.cfg)) {
-        pendingCell = { info: gi, oldValue: cellValueOf(gi.cell, el), at: Date.now() };
+        retie(gi); // decision 141 (F3): an editor reused for a column that is not sensitive is untied
+        pendingCell = { info: gi, oldValue: cellValueOf(gi.cell, el), at: Date.now(), editor: null };
         return;
       }
       if (!isGridAction(el, tag, role)) return;
@@ -1156,7 +1272,14 @@
       // REC-14: a data checkbox under a column header is a grid edit; a row-selection checkbox keeps its row.
       const gi = gridInfo(el);
       if (gi && gi.row && !gi.isHeaderRow && gi.column) {
-        emit('gridEdit', el, () => ({ ...rowContext(gi), column: gi.column, columnField: gi.columnField, oldValue: el.checked ? 'unchecked' : 'checked', newValue: el.checked ? 'checked' : 'unchecked' }));
+        emit('gridEdit', el, (desc) => {
+          // SEC-02 decision 140: the state is masked when the column (header or field) or the checkbox itself is
+          // sensitive. "Mask all typed values" alone keeps it, as `check` steps and the snapshot do (decision 125).
+          const masked = columnSensitive(gi.column, gi.columnField) || fieldSensitive(el, desc);
+          const oldValue = el.checked ? 'unchecked' : 'checked';
+          const newValue = el.checked ? 'checked' : 'unchecked';
+          return { ...rowContext(gi), column: gi.column, columnField: gi.columnField, oldValue: masked ? M.MASKED : oldValue, newValue: masked ? M.MASKED : newValue, ...(masked ? { masked: true } : {}) };
+        });
         if (inCpqFrame()) scheduleLines();
         return;
       }
@@ -1207,8 +1330,18 @@
   const picker = { clicks: 0, el: /** @type {Element|null} */ (null), inPicker: false, opener: false };
   /** @type {{type:string, el:Element|null, at:number}|null} */
   let lastUserStep = null;
-  /** REC-14 a cell editor opened by an edit trigger (datatable pencil): the next change in that grid is its edit. */
+  /**
+   * REC-14 a cell editor opened by an edit trigger (datatable pencil): the next change in that grid is its edit. Decision
+   * 140: `editor` is the text entry focused first after the trigger, outside its row.
+   */
   let pendingCell = null;
+  /**
+   * SEC-02 decision 141 (F3) Edit-trigger editors tied to a grid column sensitive by header or field: editor -> {grid,
+   * oldValue}. A tied editor stays masked while it is in the page and visible, whatever the pending edit's state
+   * (`pendingCell` is cleared by a commit and by Escape, and the page may keep the editor shown). Cleared at Start and Stop.
+   * @type {Map<Element, {grid: Element, oldValue: string}>}
+   */
+  let ties = new Map();
   /** REC-14 value of a grid control when it got focus, so the edit records old and new values. */
   const gridOld = new WeakMap();
   /** REC-14 editors cancelled with Escape (until they get focus again). */
@@ -1232,7 +1365,65 @@
    * while "Mask all typed values" is on. Such a cell never names a row (`chooseRowKey`).
    */
   function cellMasked(cell) {
-    return M.isSensitiveField({ label: cell.header || '', name: cell.field || '' }, state.sensitive) || (state.maskAllTyped && !!cell.editable);
+    return columnSensitive(cell.header, cell.field) || (state.maskAllTyped && !!cell.editable);
+  }
+
+  /**
+   * SEC-02 decisions 131 and 140 Is a grid column sensitive by its header or its field (`field` API name)? A value in such
+   * a column is masked whatever the control that holds it carries: the CPQ editor input of decision 138 has no attribute
+   * of its own.
+   */
+  function columnSensitive(header, field) {
+    return M.isSensitiveField({ label: header || '', name: field || '' }, state.sensitive);
+  }
+
+  /**
+   * SEC-02 decision 140 A control whose value belongs to a grid column sensitive by header or field: in a row of that
+   * column, or the open editor of an edit-trigger edit in it (`pendingEditorMasked`).
+   */
+  function gridColumnMasked(el) {
+    const gi = gridInfo(el);
+    if (gi && gi.row) return !gi.isHeaderRow && columnSensitive(gi.column, gi.columnField);
+    return pendingEditorMasked(el);
+  }
+
+  /**
+   * SEC-02 decision 140 The editor of an edit-trigger edit (REC-14 `pendingCell`) in a column sensitive by header or field,
+   * shown outside its row: any editable in that grid but in no row, and the text entry that took the focus after the
+   * trigger was clicked (`pendingCell.editor`, which may be drawn outside the grid). The recorder takes the next change of
+   * either as that cell's edit (`commitSpecial`).
+   */
+  function pendingEditorMasked(el) {
+    // Decision 141 (F3): an editor tied to a sensitive column, while it is in the page and visible.
+    if (ties.has(el)) {
+      if (el.isConnected && L.isVisible(el)) return true;
+      ties.delete(el);
+    }
+    if (!pendingCell || !columnSensitive(pendingCell.info.column, pendingCell.info.columnField)) return false;
+    if (el === pendingCell.editor) return true;
+    const gi = gridInfo(el);
+    return !!gi && !gi.row && inPendingGrid(gi);
+  }
+
+  /** SEC-02 decision 141 (F3) Tie an edit-trigger editor to the edit it serves: masked when that column is sensitive. */
+  function tieEditor(el, info, oldValue) {
+    if (columnSensitive(info.column, info.columnField)) ties.set(el, { grid: info.grid, oldValue: oldValue || '' });
+    else ties.delete(el);
+  }
+
+  /**
+   * SEC-02 decision 141 (F3) An edit trigger opens a new edit in `info`'s grid. When its column is not sensitive, the editors
+   * tied in that grid (nested grid roots count as the same grid) are untied: the editor is being reused, and its next value
+   * is not the sensitive column's. When it is sensitive, they stay tied.
+   */
+  function retie(info) {
+    if (columnSensitive(info.column, info.columnField)) return;
+    for (const [el, t] of [...ties]) if (I.composedContains(t.grid, info.grid) || I.composedContains(info.grid, t.grid)) ties.delete(el);
+  }
+
+  /** SEC-02 decision 141 (F3) An editor that is hidden or removed is no longer tied (shown again, it follows its next edit). */
+  function sweepTies() {
+    for (const el of [...ties.keys()]) if (!el.isConnected || !L.isVisible(el)) ties.delete(el);
   }
 
   /** REC-14 Where an element sits in a grid, with decision 131's row-name rule. */
@@ -1276,6 +1467,9 @@
     if (inPendingGrid(gi)) {
       const p = pendingCell;
       pendingCell = null;
+      // Decision 141 (F3): the committed editor stays masked while it is shown; a field outside the grid that is not the
+      // editor focused after the trigger is never tied (it is not that column's editor).
+      if (el === p.editor || gi) tieEditor(el, p.info, p.oldValue);
       return recordGridEdit(el, p.info, p.oldValue);
     }
     return false;
@@ -1290,13 +1484,15 @@
     recordedValue.set(el, valueOf(el));
     emit('gridEdit', el, (desc) => {
       const m = maskedValue(el, desc, newV);
+      // SEC-02 decision 140: a column sensitive by its header or field masks the edit too (both values).
+      const masked = m.masked || columnSensitive(gi.column, gi.columnField);
       return {
         ...rowContext(gi),
         column: gi.column || desc.label || desc.accessibleName || '',
         columnField: gi.columnField,
-        oldValue: m.masked ? M.MASKED : oldV,
-        newValue: m.value,
-        masked: m.masked,
+        oldValue: masked ? M.MASKED : oldV,
+        newValue: masked ? M.MASKED : m.value,
+        masked,
       };
     });
     if (inCpqFrame()) scheduleLines();
@@ -1313,6 +1509,14 @@
       if (!editableTimers.has(host)) {
         recordedValue.set(host, valueOf(host));
         typedIn.delete(host);
+      }
+    }
+    // Decision 140: the first text entry focused after an edit trigger, outside the trigger's row, is that cell's editor.
+    if (pendingCell && !pendingCell.editor && isTextEntry(raw)) {
+      const pg = gridInfo(raw);
+      if (!(pg && pg.row) && inPendingGrid(pg)) {
+        pendingCell.editor = raw;
+        tieEditor(raw, pendingCell.info, pendingCell.oldValue); // decision 141 (F3)
       }
     }
     const tag = raw.tagName.toLowerCase();
@@ -1618,8 +1822,10 @@
       const parts = editableParts(c);
       const readOnly = input ? !!(input.readOnly || input.disabled) : picklist ? picklistState(picklist).readOnly : parts.length ? false : !matchesAny(c, cfg.field.editButton);
       const required = matchesAny(c, cfg.field.required);
+      // Decision 141 (F2): a wrapper in a grid column sensitive by header or field (or a masked edit-trigger editor) is
+      // masked by the column, as the fallback below masks it; the field-level rules are unchanged.
       const sensitive = M.isSensitiveField({ inputType: input ? input.type : '', name: apiName, label }, state.sensitive) || parts.some(partSensitive)
-        || typedMasked(input || picklist || parts[0], readOnly);
+        || typedMasked(input || picklist || parts[0], readOnly) || [c, input, picklist, ...parts].some((x) => x && gridColumnMasked(x));
       fields.push({ label, apiName, object, required, readOnly, value: sensitive ? M.MASKED : L.cleanText(value, 200) });
     }
     // Fallback: labelled form controls outside data-target-selection-name containers (forms, modals), picklists included.
@@ -1642,7 +1848,7 @@
         if (input.tagName === 'SELECT') value = Array.from(input.selectedOptions || []).map((o) => L.cleanText(o.textContent)).join(', ');
         if (input.type === 'checkbox' || input.type === 'radio') value = input.checked ? 'checked' : 'unchecked';
         const sensitive = M.isSensitiveField({ inputType: input.type, name: input.name, id: input.id, label }, state.sensitive)
-          || typedMasked(input, picklist ? picklist.readOnly : !!(input.readOnly || input.disabled));
+          || typedMasked(input, picklist ? picklist.readOnly : !!(input.readOnly || input.disabled)) || gridColumnMasked(input);
         fields.push({
           label, apiName: '', object: '', required: picklist ? picklist.required : !!(input.required || input.getAttribute('aria-required') === 'true'),
           readOnly: picklist ? picklist.readOnly : !!(input.readOnly || input.disabled), value: sensitive ? M.MASKED : L.cleanText(value, 200),
@@ -1695,6 +1901,7 @@
   /** SF-04 context + SF-05 snapshot. NFR-02 caps: fields 120, links 40, buttons 60, text 80. */
   function takeSnapshot() {
     const t0 = performance.now();
+    sweepTies(); // decision 141 (F3)
     const roots = collectRoots(document);
     const cfg = state.cfg;
     const urlCtx = TW.sfUrl.parseSfUrl(location.href, cfg);

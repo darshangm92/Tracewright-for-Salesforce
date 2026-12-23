@@ -25,6 +25,8 @@
   const VALUE_KIND = { textEquals: 'text', textContains: 'text', valueEquals: 'text', count: 'number', urlContains: 'text', checked: 'state' };
   const VALUE_LABELS = { textEquals: 'Expected text', textContains: 'Text to find', valueEquals: 'Expected value', count: 'Expected count', urlContains: 'URL part' };
   const EXPECTED_MAX = 300;
+  /** SEC-02 decision 141: the placeholder of a masked value (`TW.masking.MASKED`; this file loads without masking.js). */
+  const MASKED = '<MASKED>';
 
   /**
    * REC-05 The type selected when the menu opens: checkbox-like → checked; a control with a value → valueEquals;
@@ -67,7 +69,8 @@
       case 'valueEquals': return `Check value of ${t} equals ${q(expected)}`;
       case 'enabled': return `Check ${t} is enabled`;
       case 'disabled': return `Check ${t} is disabled`;
-      case 'checked': return `Check ${t} is ${expected === 'false' ? 'not checked' : 'checked'}`;
+      // Decision 141: a masked state (a checkbox of a sensitive grid column) says neither checked nor not checked.
+      case 'checked': return expected === MASKED ? `Check ${t} state is ${q(expected)}` : `Check ${t} is ${expected === 'false' ? 'not checked' : 'checked'}`;
       case 'count': return `Check ${t} matches ${expected} element${expected === '1' ? '' : 's'}`;
       case 'urlContains': return `Check the URL contains ${q(expected)}`;
       default: return `Check ${t}`;
@@ -83,7 +86,8 @@
     let expected = String(e.expected == null ? '' : e.expected);
     const kind = VALUE_KIND[e.assertType];
     if (!kind) expected = '';
-    if (kind === 'state') expected = expected === 'false' ? 'false' : 'true';
+    // SEC-02 decision 141: a masked state stays <MASKED>; it is not turned into "true".
+    if (kind === 'state') expected = e.masked && expected === MASKED ? MASKED : expected === 'false' ? 'false' : 'true';
     if (kind === 'number') {
       const n = Number(expected.trim());
       if (!Number.isInteger(n) || n < 0) return null;

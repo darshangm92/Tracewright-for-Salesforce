@@ -502,6 +502,41 @@
     return grids.find((n) => deepAll(n, [`[${attr}]`]).length) || grids[0] || null;
   }
 
+  /**
+   * SEC-02 decision 140 The data cells, in the grids of `roots`, whose column `sensitive({header, field})` calls sensitive
+   * (a column sensitive by its header or its field API name). Date pickers and header rows are left out; a grid none of
+   * whose headers or `field` values is sensitive is not walked. At most `max` cells are looked at: `over` says the limit
+   * was reached, so the list may be incomplete. Decision 141 (F1): with `within`, only the cells inside that element (a
+   * row, a container), in the grid around it as well as in grids inside it.
+   * @returns {{cells: Element[], over: boolean}}
+   */
+  function sensitiveCells(roots, cfg, sensitive, max, within) {
+    const g = (cfg && cfg.grid) || {};
+    const attr = g.columnFieldAttr || 'field';
+    const grids = [];
+    const push = (n) => { if (n && !grids.includes(n) && !datePickerOf(n, cfg)) grids.push(n); };
+    if (within) push(gridOf(within, cfg));
+    for (const r of roots || []) for (const sel of g.roots || []) for (const n of safeAll(r, sel)) push(n);
+    const cells = [];
+    let seen = 0;
+    for (const grid of grids) {
+      const heads = headerCells(grid, g);
+      const any = heads.some((h) => sensitive({ header: headerText(h), field: h.getAttribute(attr) || '' }))
+        || deepAll(grid, [`[${attr}]`]).some((n) => sensitive({ header: '', field: n.getAttribute(attr) || '' }));
+      if (!any) continue;
+      for (const row of deepAll(grid, g.rows || [])) {
+        if (heads.some((h) => composedContains(row, h))) continue;
+        if (within && !composedContains(within, row) && !composedContains(row, within)) continue;
+        for (const c of cellsOfRow(row, g)) {
+          if (within && !composedContains(within, c)) continue;
+          if (++seen > max) return { cells, over: true };
+          if (!cells.includes(c) && sensitive(headerFor(c, row, heads, g))) cells.push(c);
+        }
+      }
+    }
+    return { cells, over: false };
+  }
+
   TW.interactions = {
     HOVER_REST_MS, HOVER_POPUP_MS, POPUP_ROLES, DRAG_MIN_PX,
     // pure
@@ -510,6 +545,6 @@
     composedParent, composedContains, matchesComposed, insideMatch, deepAll, composedOrder,
     // DOM
     closestAny, datePickerOf, sameDateField, gridOf, gridCellInfo, isEditTrigger, hoverCandidate, visiblePopups,
-    isCpqFrame, cpqScreen, lineSnapshot, revenueCloudGrid, lineEditorGrid,
+    isCpqFrame, cpqScreen, lineSnapshot, revenueCloudGrid, lineEditorGrid, sensitiveCells,
   };
 })(globalThis);
