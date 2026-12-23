@@ -173,11 +173,16 @@ test('SEC-02 decision 125 "Mask all typed values" masks a choice in a picklist a
 
 /** REC-05 Alt+click like a user (the menu sits in a closed shadow root; see e2e/assert-observe.spec.mjs). */
 async function altClick(page, locator) {
+  const focused = () => page.evaluate(() => document.activeElement && document.activeElement.tagName);
+  // A menu that has just closed with no page element to give focus back to keeps focus on its hidden select until Chrome
+  // moves focus away (seen up to about 100 ms later). Its host would then pass the check below before the new menu has
+  // opened, and the keys that follow would reach the closing menu. Wait until no menu holds focus first.
+  await expect.poll(focused).not.toBe('TRACEWRIGHT-ASSERT');
   const b = await locator.boundingBox();
   await page.keyboard.down('Alt');
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await page.keyboard.up('Alt');
-  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.tagName)).toBe('TRACEWRIGHT-ASSERT');
+  await expect.poll(focused).toBe('TRACEWRIGHT-ASSERT');
 }
 
 test('REC-05 SEC-02 decision 124 an assert on a masked picklist records neither its value nor its text', async ({ context, sw, extensionId, consoleErrors }) => {
