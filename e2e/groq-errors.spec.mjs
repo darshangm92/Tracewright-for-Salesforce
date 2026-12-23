@@ -55,7 +55,7 @@ test('TEST-04 LLM-05 a 413 from Groq tells the user how to shrink the request', 
   const panel = await setup(context, sw, extensionId, consoleErrors);
   await mockNext(['tooLarge']);
   const job = await generateAndFail(panel, sw);
-  expect(job.error).toBe('Request too large for this model or plan. Remove steps, turn off screenshots in the prompt, or lower Max cases.');
+  expect(job.error).toBe('Request too large for this model or plan. Mark steps you do not need "Ignore for generation". For test cases, lower Max cases; for scripts, select fewer test cases.');
   expect(consoleErrors).toEqual([]);
 });
 

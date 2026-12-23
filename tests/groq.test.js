@@ -80,7 +80,10 @@ test('LLM-05 401/403 and 404/model_not_found and 413 messages', async () => {
   await assert.rejects(run(403), /Groq rejected the API key/);
   await assert.rejects(run(404), /Model not found\. Refresh the model list\./);
   await assert.rejects(run(400, { error: { code: 'model_not_found', message: 'x' } }), /Model not found/);
-  await assert.rejects(run(413), /Request too large for this model or plan\. Remove steps, turn off screenshots in the prompt, or lower Max cases\./);
+  // Decision 158: no screenshot setting (decision 39: screenshots are never sent); a local model gets the same advice.
+  const TOO_LARGE = 'Request too large for this model or plan. Mark steps you do not need "Ignore for generation". For test cases, lower Max cases; for scripts, select fewer test cases.';
+  await assert.rejects(run(413), { code: 'too_large', message: TOO_LARGE });
+  await assert.rejects(callModel({ ...req, model: 'local:llama3.2:3b' }, { settings: { ...settings, local: { enabled: true, url: 'http://localhost:11434/v1' } }, fetchImpl: fakeFetch([{ status: 413, body: {} }]), sleep: noSleep }), { code: 'too_large', message: TOO_LARGE });
 });
 
 test('LLM-05 429 with retry-after ≤ 20 s waits with a countdown and retries up to 2 times', async () => {

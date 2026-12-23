@@ -288,8 +288,9 @@ export async function callModel(req, deps) {
     if (status === 404 || code === 'model_not_found') throw new LlmError('model_not_found', 'Model not found. Refresh the model list.', { status });
     if (status === 413) {
       // Decision 82 (3): the provider's error and the request's size go with the error for the evaluation's
-      // diagnostics. The extension shows the message only and stores none of this.
-      throw new LlmError('too_large', 'Request too large for this model or plan. Remove steps, turn off screenshots in the prompt, or lower Max cases.', {
+      // diagnostics. The extension shows the message only and stores none of this. Decision 158: the text names only
+      // settings that exist, for test cases and for scripts, and holds for a local model too.
+      throw new LlmError('too_large', 'Request too large for this model or plan. Mark steps you do not need "Ignore for generation". For test cases, lower Max cases; for scripts, select fewer test cases.', {
         status,
         providerError: { type: typeof err.type === 'string' ? err.type : '', code, message: apiMsg },
         request: { maxOutputTokens: body.max_completion_tokens ?? body.max_tokens ?? null, bodyBytes: new TextEncoder().encode(JSON.stringify(body)).length },
