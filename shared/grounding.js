@@ -22,6 +22,7 @@ import { masking } from './dual.js';
 import { withoutEscapedQuotes } from './escaping.js';
 import { locatorHint } from './locator-hints.js';
 import { isPlaceholderLocator } from './placeholders.js';
+import { RECORD_REF } from './record-refs.js';
 import { candidateMatches } from './verify-check.js';
 
 // GRD-03 the hints for manual test cases live in their own module; the evaluation reads both from here.
@@ -469,8 +470,15 @@ function joinedPath(path, after) {
   return { path: open ? path.replace(/\$\{[^}]*\}$/, '') : path, open };
 }
 
+// Decision 148 (item 2): a record reference (`<NEW_OPPORTUNITY_ID_1>`, decision 104) stands for one path segment, like
+// an interpolated part. It is reported once, by the decision 104 check, and never again as a URL not in the recording.
+const ONE_REF = new RegExp(RECORD_REF.source);
+const SEGMENT_PART = new RegExp(`\\$\\{[^}]*\\}|\\{[^}]*\\}|%s|${RECORD_REF.source}`);
+// A URL in a string; it reads on through a reference written with angle brackets (decision 148, item 2).
+const URL_IN_TEXT = /https?:\/\/(?:<NEW_[A-Z0-9_]+_ID_\d+>|[^\s'"`<>])+/g;
+
 function pathPattern(path) {
-  const parts = path.split(/\$\{[^}]*\}|\{[^}]*\}|%s/);
+  const parts = path.split(SEGMENT_PART);
   return parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^/?#]+');
 }
 
@@ -522,7 +530,12 @@ export function groundUrls(files, ev) {
   const origins = recordedOrigins(ev.urls);
   const urlKnown = (u) => {
     const v = unmask(u, ev.maskMap);
-    return ev.urls.has(v) || ev.urls.has(v.replace(/\/$/, '')) || ev.urls.has(`${v}/`) || originOnly(v, origins);
+    if (ev.urls.has(v) || ev.urls.has(v.replace(/\/$/, '')) || ev.urls.has(`${v}/`) || originOnly(v, origins)) return true;
+    // Decision 148 (item 2): a reference the masking map did not turn back into its ID stands for one path segment;
+    // the rest of the URL must still be recorded.
+    if (!ONE_REF.test(v)) return false;
+    const re = new RegExp(`^${pathPattern(v)}/?$`);
+    return [...ev.urls].some((r) => re.test(r));
   };
   for (const f of files || []) {
     const content = String(f.content || '');
@@ -532,7 +545,7 @@ export function groundUrls(files, ev) {
       for (const lit of codeLiterals(line)) {
         const v = lit.value;
         const found = [];
-        for (const m of v.matchAll(/https?:\/\/[^\s'"`<>]+/g)) {
+        for (const m of v.matchAll(URL_IN_TEXT)) {
           const u = m[0].replace(/[.,;:)]+$/, '');
           if (!/\$\{|\{[^}]*\}|%s/.test(u) && !urlKnown(u)) found.push(u);
         }
