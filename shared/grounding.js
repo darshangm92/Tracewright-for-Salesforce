@@ -12,9 +12,11 @@
 // Decision 80: the verdict comes from the evidence alone. The citation (`steps`, GRD-01) is checked separately and a
 // wrong one is a run warning, never a gap or TODO; cited steps only come first when naming the parts of a derived
 // locator.
-// Every quoted URL in the code must be a recorded URL, a path of one, or a URL the prompt gave; a URL built from an
-// environment variable is not a literal and is not checked. Decision 82 (2): a string with "/" between interpolated
-// parts is checked as a URL only when something in the code says it is one; a formatted date is not a URL.
+// Every quoted URL in the code must be a recorded URL, a path of one, the origin of one (decision 148), or a URL the
+// prompt gave; a URL built from an environment variable is not a literal and is not checked. Decision 148: a role
+// locator's role word is compared without case and with the `AriaRole.` prefix of Playwright for .NET.
+// Decision 82 (2): a string with "/" between interpolated parts is checked as a URL only when something in the code
+// says it is one; a formatted date is not a URL.
 import { LANGUAGE_INFO } from './constants.js';
 import { masking } from './dual.js';
 import { withoutEscapedQuotes } from './escaping.js';
@@ -35,6 +37,16 @@ const ARIA_ROLES = new Set(('alert alertdialog application article banner blockq
   + 'treegrid treeitem').split(' '));
 
 const q = (s) => `"${s}"`;
+
+/**
+ * GRD-02 / decision 148 The ARIA role that a role locator's value names, or '' when it names none. The role word is
+ * compared without case, and Playwright for .NET's `AriaRole.` prefix is accepted (`AriaRole.Button` is `button`).
+ * Only the role word: an accessible name is always compared exactly.
+ */
+export function roleWord(value) {
+  const w = String(value == null ? '' : value).replace(/^AriaRole\./i, '').toLowerCase();
+  return ARIA_ROLES.has(w) ? w : '';
+}
 
 // ------------------------------------------------------------------ literals
 
@@ -285,6 +297,8 @@ function citationStatus(verdict, cited, invalid, matched) {
 export function groundLocator(loc, ev) {
   const raw = loc || {};
   const L = unmaskLocator(raw, ev.maskMap);
+  // Decision 148: the role word as the recording writes it (lower case, no `AriaRole.`); the name is not touched.
+  if (L.strategy === 'role' && roleWord(L.value)) L.value = roleWord(L.value);
   const cited = Array.isArray(raw.steps) ? raw.steps : [];
   const base = { id: raw.id || '', kind: 'locator', steps: cited, strategy: raw.strategy, value: raw.value, ...(raw.name ? { name: raw.name } : {}) };
   const count = ev.steps.length;
@@ -471,6 +485,29 @@ function recordedPaths(urls) {
   return out;
 }
 
+/** GRD-02 / decision 148 The scheme and host (with port) of every recorded URL. */
+function recordedOrigins(urls) {
+  const out = new Set();
+  for (const u of urls) {
+    try {
+      const o = new URL(u).origin;
+      if (o && o !== 'null') out.add(o);
+    } catch { /* not a URL */ }
+  }
+  return out;
+}
+
+/**
+ * GRD-02 / decision 148 Is the URL only the origin of a recorded URL (a base URL such as `http://localhost:4310`, with
+ * or without the final "/")? Another scheme, host or port is not; anything after the origin is checked as before.
+ */
+function originOnly(u, origins) {
+  if (!/^https?:\/\/[^/?#]+\/?$/i.test(u)) return false;
+  try {
+    return origins.has(new URL(u).origin);
+  } catch { return false; }
+}
+
 /**
  * GRD-02 Quoted URLs in the code that are not recorded: absolute URLs, and paths that are appended to a base (a
  * template or format placeholder, `+`, or the argument of a navigation call). A path counts when it is the path of a
@@ -482,9 +519,10 @@ export function groundUrls(files, ev) {
   const out = [];
   const seen = new Set();
   const paths = recordedPaths(ev.urls);
+  const origins = recordedOrigins(ev.urls);
   const urlKnown = (u) => {
     const v = unmask(u, ev.maskMap);
-    return ev.urls.has(v) || ev.urls.has(v.replace(/\/$/, '')) || ev.urls.has(`${v}/`);
+    return ev.urls.has(v) || ev.urls.has(v.replace(/\/$/, '')) || ev.urls.has(`${v}/`) || originOnly(v, origins);
   };
   for (const f of files || []) {
     const content = String(f.content || '');
